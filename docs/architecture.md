@@ -44,7 +44,13 @@ See repository `README.md` and `.agents/AGENT_INDEX.md`. Source lives in `src/` 
 - `src/core/math/solvers.py`: `npv`, `pmt`, `brentq`, `irr`, `mirr` returning typed `SolverResult` (zero SciPy/NumPy).
 - `src/core/engine/`: modular pipeline (`escalation` -> `drivers` -> `depreciation` -> `operations` -> `working_capital` -> `debt` -> `overdraft` -> `statements` -> `dcf` -> `economic` -> `sensitivity`) orchestrated by `pipeline.py` (`run_financial_engine`, `run_incremental_analysis`), enforcing `AccountingImbalanceError` on every period.
 
+### Phase 4 spreadsheet grid, undo stack & interactive inputs (`src/ui/`)
+- `src/ui/state/undo.py`: bounded `UndoManager` snapshot stack, pure row transformation helpers (`fill_right`, `fill_production_only`, `apply_growth`, `interpolate_series`, `scale_series`, `clear_series`), TSV parser/formatter (EN/FA digits), and pure recursive tree CRUD functions.
+- `src/ui/state/app_state.py`: binds active `Project`, `TemplateRegistry`, `UndoManager`, synced tree CRUD, autosave triggers, and status computation (`compute_module_statuses`).
+- `src/ui/components/`: `SpreadsheetGrid` (sticky item column, right-aligned localized numerals, row tools, TSV paste/copy), `NodeInspector` (driver modes, currency, depreciation, useful life, variable share), `NavTree` (10 modules + analytical tree CRUD toolbar), `TopBar` (Projects dialog, Undo/Redo, dirty flag), and `StatusBar` (save state / storage error surface).
+- `src/ui/views/` & `src/ui/dialogs/`: `ProjectSetupView`, `DataInputView`, `TaxesDiscountView` (with WACC helper), `open_project_manager_dialog`, `open_custom_node_dialog`, `open_loan_wizard_dialog`, and `open_paste_tsv_dialog`.
+
 ## Dependency policy
 Pyodide-safe runtime dependencies only (see `.agents/rules/01_architecture_and_wasm.md`). Approved: `flet`, `pydantic`, `openpyxl`, `fpdf2`, `jdatetime`.
 
-_Updated through Phase 3._
+_Updated through Phase 4._

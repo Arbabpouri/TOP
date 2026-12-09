@@ -28,7 +28,14 @@ No backend; all computation and storage happen in the user's browser. Desktop/mo
 ## Directory layout
 See repository `README.md` and `.agents/AGENT_INDEX.md`. Source lives in `src/` (`core/`, `i18n/`, `ui/`, `main.py`), assets in `assets/`.
 
+### Phase 1 UI shell & localization modules
+- `src/main.py`: async Flet entrypoint (`ft.run`), preference persistence via `page.shared_preferences`, responsive layout (`>= 1024 px` docked tree / `< 1024 px` `NavigationDrawer`), and live theme/RTL switching.
+- `src/ui/theme.py`: COMFAR Light/Dark `ThemeTokens`, semantic `StatusDotColors`, bundled `Vazirmatn` font registration (`assets/fonts/`), and Material 3 `build_flet_theme`.
+- `src/ui/state/app_state.py`: observable `AppState` ViewModel holding active language, theme mode, calendar (`gregorian`/`jalali`), numeral mode, workspace mode (`data_input`/`calculate`/`results`/`charts`), selected navigation node, and responsive breakpoint state.
+- `src/ui/components/`: pure view components (`TopBar`, `ModeSwitcher`, `NavTree`, `StatusBar`) reading from `AppState` and `I18nManager` without hard-coded strings or colors.
+- `src/i18n/`: `I18nManager` with EN/FA catalogs (`en.json`, `fa.json`), English fallback, Persian/Arabic digit normalization (`normalize_digits`, `parse_localized_number`), display formatting (`format_number`, `to_persian_digits`), and Jalali calendar helpers via `jdatetime`.
+
 ## Dependency policy
 Pyodide-safe runtime dependencies only (see `.agents/rules/01_architecture_and_wasm.md`). Approved: `flet`, `pydantic`, `openpyxl`, `fpdf2`, `jdatetime`.
 
-_Updated per phase._
+_Updated through Phase 1._

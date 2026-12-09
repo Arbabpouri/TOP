@@ -1,0 +1,314 @@
+{
+  "schema_version": 1,
+  "id": "industrial",
+  "name": {
+    "en": "Industrial Manufacturing Plant",
+    "fa": "کارخانه تولیدی و صنعتی"
+  },
+  "description": {
+    "en": "Greenfield manufacturing facility with machinery, raw materials, utilities, and MDC working capital.",
+    "fa": "واحد تولیدی صنعتی شامل ماشین‌آلات، مواد اولیه، انرژی و سرمایه در گردش."
+  },
+  "sector": "industrial",
+  "is_builtin": true,
+  "defaults": {
+    "horizon": {
+      "construction_periods": 2,
+      "production_periods": 10,
+      "start_year": 2026,
+      "calendar": "gregorian",
+      "capacity_utilization": [0.7, 0.85, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+    },
+    "currency": {
+      "reference_currency": "USD",
+      "price_basis": "constant",
+      "default_escalation_rate": 0.03
+    },
+    "capex": [
+      {
+        "id": "capex_land",
+        "label": { "en": "Industrial Land", "fa": "زمین صنعتی" },
+        "category": "land",
+        "currency": "USD",
+        "driver": { "mode": "direct", "values": { "1": 400000 } },
+        "depreciation_method": "none",
+        "useful_life": 1
+      },
+      {
+        "id": "capex_civil",
+        "label": { "en": "Factory Civil Works", "fa": "ساختمان و سوله تولید" },
+        "category": "civil_works",
+        "currency": "USD",
+        "driver": {
+          "mode": "unit",
+          "unit_label": { "en": "sqm", "fa": "متر مربع" },
+          "unit_price": 450,
+          "quantities": { "1": 1500, "2": 1000 }
+        },
+        "depreciation_method": "straight_line",
+        "useful_life": 25,
+        "salvage_value_pct": 0.1
+      },
+      {
+        "id": "capex_machinery",
+        "label": { "en": "Production Line Machinery", "fa": "ماشین‌آلات خط تولید" },
+        "category": "machinery_equipment",
+        "currency": "USD",
+        "driver": { "mode": "direct", "values": { "1": 600000, "2": 1400000 } },
+        "depreciation_method": "straight_line",
+        "useful_life": 10,
+        "salvage_value_pct": 0.05
+      },
+      {
+        "id": "capex_preprod",
+        "label": { "en": "Engineering & Pre-Production", "fa": "مهندسی و هزینه‌های قبل از بهره‌برداری" },
+        "category": "pre_production",
+        "currency": "USD",
+        "driver": {
+          "mode": "percent",
+          "base_ref": "capex_machinery",
+          "ratio": 0.08
+        },
+        "depreciation_method": "straight_line",
+        "useful_life": 5
+      }
+    ],
+    "revenues": [
+      {
+        "id": "rev_main_product",
+        "label": { "en": "Primary Manufactured Product", "fa": "فروش محصول اصلی" },
+        "currency": "USD",
+        "driver": {
+          "mode": "unit",
+          "unit_label": { "en": "tons", "fa": "تن" },
+          "unit_price": 1200,
+          "quantities": {
+            "3": 2500, "4": 2500, "5": 2500, "6": 2500, "7": 2500,
+            "8": 2500, "9": 2500, "10": 2500, "11": 2500, "12": 2500
+          }
+        },
+        "capacity_linked": true
+      }
+    ],
+    "opex": [
+      {
+        "id": "opex_raw_materials",
+        "label": { "en": "Raw Materials", "fa": "مواد اولیه مستقیم" },
+        "category": "raw_materials",
+        "currency": "USD",
+        "driver": {
+          "mode": "unit",
+          "unit_label": { "en": "tons", "fa": "تن" },
+          "unit_price": 480,
+          "quantities": {
+            "3": 2600, "4": 2600, "5": 2600, "6": 2600, "7": 2600,
+            "8": 2600, "9": 2600, "10": 2600, "11": 2600, "12": 2600
+          }
+        },
+        "variable_share": 1.0
+      },
+      {
+        "id": "opex_utilities",
+        "label": { "en": "Electricity & Utilities", "fa": "برق و انرژی صنعتی" },
+        "category": "utilities",
+        "currency": "USD",
+        "driver": {
+          "mode": "formula",
+          "factor_a": { "label": { "en": "Active Lines", "fa": "خطوط فعال" }, "default_value": 2 },
+          "factor_b": { "label": { "en": "Power (kW)", "fa": "توان مصرفی (کیلووات)" }, "default_value": 450 },
+          "factor_c": { "label": { "en": "Operating Hours/Yr", "fa": "ساعت کار سالانه" }, "default_value": 4000 },
+          "multiplier": 0.06,
+          "multiplier_label": { "en": "Tariff ($/kWh)", "fa": "تعرفه انرژی" }
+        },
+        "variable_share": 0.75
+      },
+      {
+        "id": "opex_labor",
+        "label": { "en": "Direct & Plant Labor", "fa": "دستمزد نیروی انسانی تولید" },
+        "category": "labor",
+        "currency": "USD",
+        "driver": {
+          "mode": "formula",
+          "factor_a": { "label": { "en": "Shifts", "fa": "تعداد شیفت" }, "default_value": 2 },
+          "factor_b": { "label": { "en": "Workers/Shift", "fa": "نفرات هر شیفت" }, "default_value": 18 },
+          "factor_c": { "label": { "en": "Months/Yr", "fa": "ماه در سال" }, "default_value": 12 },
+          "multiplier": 950,
+          "multiplier_label": { "en": "Monthly Cost/Worker", "fa": "هزینه ماهانه هر نفر" }
+        },
+        "variable_share": 0.3
+      },
+      {
+        "id": "opex_maintenance",
+        "label": { "en": "Plant Maintenance", "fa": "تعمیر و نگهداری" },
+        "category": "maintenance",
+        "currency": "USD",
+        "driver": {
+          "mode": "percent",
+          "base_ref": "capex_machinery",
+          "ratio": 0.03
+        },
+        "variable_share": 0.25
+      }
+    ],
+    "working_capital": {
+      "recover_at_horizon_end": true,
+      "items": [
+        {
+          "id": "wc_inventory",
+          "label": { "en": "Raw Materials & WIP Inventory", "fa": "موجودی مواد اولیه و در جریان ساخت" },
+          "side": "asset",
+          "mdc": 45,
+          "base_flow": "raw_materials"
+        },
+        {
+          "id": "wc_receivables",
+          "label": { "en": "Accounts Receivable", "fa": "حساب‌های دریافتنی" },
+          "side": "asset",
+          "mdc": 30,
+          "base_flow": "sales_revenue"
+        },
+        {
+          "id": "wc_payables",
+          "label": { "en": "Accounts Payable", "fa": "حساب‌های پرداختنی" },
+          "side": "liability",
+          "mdc": 30,
+          "base_flow": "raw_materials"
+        }
+      ]
+    },
+    "financing": {
+      "equity": {
+        "contributions_by_period": { "1": 1100000, "2": 900000 },
+        "initial_cash": 100000
+      },
+      "loans": [
+        {
+          "id": "loan_term_industrial",
+          "label": { "en": "Industrial Equipment Loan", "fa": "تسهیلات خرید ماشین‌آلات" },
+          "currency": "USD",
+          "principal": 1800000,
+          "disbursement_by_period": { "1": 500000, "2": 1300000 },
+          "interest_rate": 0.08,
+          "grace_periods": 2,
+          "repayment_periods": 6,
+          "repayment_type": "equal_principal",
+          "idc_mode": "capitalize"
+        }
+      ]
+    },
+    "tax": {
+      "corporate_tax_rate": 0.25,
+      "tax_holiday_periods": 2,
+      "loss_carry_forward_periods": 5
+    },
+    "discounting": {
+      "discount_rate_total_inv": 0.12,
+      "discount_rate_equity": 0.15,
+      "economic_discount_rate": 0.1
+    }
+  },
+  "tree": [
+    {
+      "id": "grp_capex",
+      "label": { "en": "Fixed Investment (CapEx)", "fa": "سرمایه‌گذاری ثابت" },
+      "group": "capex",
+      "children": [
+        {
+          "id": "capex_land",
+          "label": { "en": "Industrial Land", "fa": "زمین صنعتی" },
+          "group": "capex",
+          "driver": { "mode": "direct", "values": { "1": 400000 } }
+        },
+        {
+          "id": "capex_civil",
+          "label": { "en": "Factory Civil Works", "fa": "ساختمان و سوله تولید" },
+          "group": "capex",
+          "driver": {
+            "mode": "unit",
+            "unit_label": { "en": "sqm", "fa": "متر مربع" },
+            "unit_price": 450,
+            "quantities": { "1": 1500, "2": 1000 }
+          }
+        },
+        {
+          "id": "capex_machinery",
+          "label": { "en": "Production Line Machinery", "fa": "ماشین‌آلات خط تولید" },
+          "group": "capex",
+          "driver": { "mode": "direct", "values": { "1": 600000, "2": 1400000 } }
+        },
+        {
+          "id": "capex_preprod",
+          "label": { "en": "Engineering & Pre-Production", "fa": "مهندسی و قبل از بهره‌برداری" },
+          "group": "capex",
+          "driver": { "mode": "percent", "base_ref": "capex_machinery", "ratio": 0.08 }
+        }
+      ]
+    },
+    {
+      "id": "grp_revenue",
+      "label": { "en": "Production & Sales", "fa": "تولید و فروش" },
+      "group": "revenue",
+      "children": [
+        {
+          "id": "rev_main_product",
+          "label": { "en": "Primary Manufactured Product", "fa": "محصول اصلی" },
+          "group": "revenue",
+          "driver": {
+            "mode": "unit",
+            "unit_label": { "en": "tons", "fa": "تن" },
+            "unit_price": 1200,
+            "quantities": { "3": 2500 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "grp_opex",
+      "label": { "en": "Operating Costs (OpEx)", "fa": "هزینه‌های عملیاتی" },
+      "group": "opex",
+      "children": [
+        {
+          "id": "opex_raw_materials",
+          "label": { "en": "Raw Materials", "fa": "مواد اولیه مستقیم" },
+          "group": "opex",
+          "driver": {
+            "mode": "unit",
+            "unit_label": { "en": "tons", "fa": "تن" },
+            "unit_price": 480,
+            "quantities": { "3": 2600 }
+          }
+        },
+        {
+          "id": "opex_utilities",
+          "label": { "en": "Electricity & Utilities", "fa": "برق و انرژی" },
+          "group": "opex",
+          "driver": {
+            "mode": "formula",
+            "factor_a": { "label": { "en": "Active Lines", "fa": "خطوط فعال" }, "default_value": 2 },
+            "factor_b": { "label": { "en": "Power (kW)", "fa": "توان (کیلووات)" }, "default_value": 450 },
+            "factor_c": { "label": { "en": "Hours/Yr", "fa": "ساعت کار سالانه" }, "default_value": 4000 },
+            "multiplier": 0.06
+          }
+        },
+        {
+          "id": "opex_labor",
+          "label": { "en": "Direct & Plant Labor", "fa": "نیروی انسانی تولید" },
+          "group": "opex",
+          "driver": {
+            "mode": "formula",
+            "factor_a": { "label": { "en": "Shifts", "fa": "شیفت" }, "default_value": 2 },
+            "factor_b": { "label": { "en": "Workers", "fa": "نفرات" }, "default_value": 18 },
+            "factor_c": { "label": { "en": "Months", "fa": "ماه" }, "default_value": 12 },
+            "multiplier": 950
+          }
+        },
+        {
+          "id": "opex_maintenance",
+          "label": { "en": "Plant Maintenance", "fa": "تعمیر و نگهداری" },
+          "group": "opex",
+          "driver": { "mode": "percent", "base_ref": "capex_machinery", "ratio": 0.03 }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,223 @@
+{
+  "schema_version": 1,
+  "id": "real_estate",
+  "name": {
+    "en": "Real Estate & Commercial Development",
+    "fa": "ساختمان، مسکن و توسعه املاک"
+  },
+  "description": {
+    "en": "Mixed-use residential and commercial property development with pre-sales and retail leasing.",
+    "fa": "پروژه ساختمانی مسکونی-تجاری شامل تملک زمین، ساخت، فروش واحدها و اجاره‌داری تجاری."
+  },
+  "sector": "real_estate",
+  "is_builtin": true,
+  "defaults": {
+    "horizon": {
+      "construction_periods": 2,
+      "production_periods": 5,
+      "start_year": 2026,
+      "calendar": "jalali",
+      "capacity_utilization": [0.6, 0.85, 1.0, 1.0, 1.0]
+    },
+    "currency": {
+      "reference_currency": "USD",
+      "price_basis": "current",
+      "default_escalation_rate": 0.04
+    },
+    "capex": [
+      {
+        "id": "capex_plot",
+        "label": { "en": "Development Land Plot", "fa": "زمین پروژه" },
+        "category": "land",
+        "currency": "USD",
+        "driver": {
+          "mode": "unit",
+          "unit_label": { "en": "sqm", "fa": "متر مربع" },
+          "unit_price": 800,
+          "quantities": { "1": 1500 }
+        },
+        "depreciation_method": "none",
+        "useful_life": 1
+      },
+      {
+        "id": "capex_building",
+        "label": { "en": "Building Construction (GFA)", "fa": "ساخت و ساز بنا" },
+        "category": "civil_works",
+        "currency": "USD",
+        "driver": {
+          "mode": "unit",
+          "unit_label": { "en": "sqm", "fa": "متر مربع زیربنا" },
+          "unit_price": 550,
+          "quantities": { "1": 2500, "2": 3500 }
+        },
+        "depreciation_method": "straight_line",
+        "useful_life": 30,
+        "salvage_value_pct": 0.2
+      },
+      {
+        "id": "capex_permits_design",
+        "label": { "en": "Architecture, Permits & Supervision", "fa": "طراحی، جواز و نظارت" },
+        "category": "pre_production",
+        "currency": "USD",
+        "driver": { "mode": "percent", "base_ref": "capex_building", "ratio": 0.07 },
+        "depreciation_method": "straight_line",
+        "useful_life": 5
+      }
+    ],
+    "revenues": [
+      {
+        "id": "rev_unit_sales",
+        "label": { "en": "Residential Unit Sales", "fa": "فروش واحدهای مسکونی" },
+        "currency": "USD",
+        "driver": {
+          "mode": "unit",
+          "unit_label": { "en": "sqm", "fa": "متر مربع مفید" },
+          "unit_price": 1550,
+          "quantities": { "3": 1400, "4": 1400, "5": 1000, "6": 400, "7": 200 }
+        },
+        "capacity_linked": false
+      },
+      {
+        "id": "rev_retail_lease",
+        "label": { "en": "Commercial Retail Leasing", "fa": "درآمد اجاره بخش تجاری" },
+        "currency": "USD",
+        "driver": {
+          "mode": "formula",
+          "factor_a": { "label": { "en": "Leasable sqm", "fa": "متراژ تجاری" }, "default_value": 600 },
+          "factor_b": { "label": { "en": "Rent ($/sqm/mo)", "fa": "اجاره ماهانه هر متر" }, "default_value": 28 },
+          "factor_c": { "label": { "en": "Months/Yr", "fa": "ماه در سال" }, "default_value": 12 },
+          "multiplier": 0.9
+        },
+        "capacity_linked": true
+      }
+    ],
+    "opex": [
+      {
+        "id": "opex_facility_mgmt",
+        "label": { "en": "Building & Facility Management", "fa": "نگهداری و مدیریت ساختمان" },
+        "category": "maintenance",
+        "currency": "USD",
+        "driver": { "mode": "direct", "values": { "3": 55000, "4": 55000, "5": 55000, "6": 55000, "7": 55000 } },
+        "variable_share": 0.2
+      },
+      {
+        "id": "opex_sales_brokerage",
+        "label": { "en": "Sales & Brokerage Commissions", "fa": "هزینه فروش و کارگزاری" },
+        "category": "marketing",
+        "currency": "USD",
+        "driver": { "mode": "percent", "base_ref": "rev_unit_sales", "ratio": 0.03 },
+        "variable_share": 1.0
+      }
+    ],
+    "working_capital": {
+      "recover_at_horizon_end": true,
+      "items": [
+        {
+          "id": "wc_re_receivables",
+          "label": { "en": "Installment Receivables", "fa": "مطالبات اقساطی فروش" },
+          "side": "asset",
+          "mdc": 30,
+          "base_flow": "sales_revenue"
+        },
+        {
+          "id": "wc_re_payables",
+          "label": { "en": "Contractor Payables", "fa": "بدهی به پیمانکاران" },
+          "side": "liability",
+          "mdc": 45,
+          "base_flow": "operating_costs"
+        }
+      ]
+    },
+    "financing": {
+      "equity": {
+        "contributions_by_period": { "1": 1800000, "2": 1200000 },
+        "initial_cash": 100000
+      },
+      "loans": [
+        {
+          "id": "loan_construction",
+          "label": { "en": "Construction Bridge Loan", "fa": "تسهیلات مشارکت ساخت" },
+          "currency": "USD",
+          "principal": 1800000,
+          "disbursement_by_period": { "1": 800000, "2": 1000000 },
+          "interest_rate": 0.11,
+          "grace_periods": 1,
+          "repayment_periods": 4,
+          "repayment_type": "equal_principal",
+          "idc_mode": "capitalize"
+        }
+      ]
+    },
+    "tax": {
+      "corporate_tax_rate": 0.25,
+      "tax_holiday_periods": 0,
+      "loss_carry_forward_periods": 5
+    },
+    "discounting": {
+      "discount_rate_total_inv": 0.14,
+      "discount_rate_equity": 0.18,
+      "economic_discount_rate": 0.11
+    }
+  },
+  "tree": [
+    {
+      "id": "grp_re_capex",
+      "label": { "en": "Land & Construction", "fa": "زمین و ساخت" },
+      "group": "capex",
+      "children": [
+        {
+          "id": "capex_plot",
+          "label": { "en": "Development Land Plot", "fa": "زمین پروژه" },
+          "group": "capex",
+          "driver": {
+            "mode": "unit",
+            "unit_label": { "en": "sqm", "fa": "متر مربع" },
+            "unit_price": 800,
+            "quantities": { "1": 1500 }
+          }
+        },
+        {
+          "id": "capex_building",
+          "label": { "en": "Building Construction", "fa": "ساخت و ساز بنا" },
+          "group": "capex",
+          "driver": {
+            "mode": "unit",
+            "unit_label": { "en": "sqm", "fa": "متر مربع" },
+            "unit_price": 550,
+            "quantities": { "1": 2500, "2": 3500 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "grp_re_rev",
+      "label": { "en": "Sales & Leasing", "fa": "فروش و اجاره" },
+      "group": "revenue",
+      "children": [
+        {
+          "id": "rev_unit_sales",
+          "label": { "en": "Residential Unit Sales", "fa": "فروش مسکونی" },
+          "group": "revenue",
+          "driver": {
+            "mode": "unit",
+            "unit_label": { "en": "sqm", "fa": "متر مربع" },
+            "unit_price": 1550,
+            "quantities": { "3": 1400 }
+          }
+        },
+        {
+          "id": "rev_retail_lease",
+          "label": { "en": "Commercial Leasing", "fa": "اجاره تجاری" },
+          "group": "revenue",
+          "driver": {
+            "mode": "formula",
+            "factor_a": { "label": { "en": "Leasable sqm", "fa": "متراژ" }, "default_value": 600 },
+            "factor_b": { "label": { "en": "Rent/sqm/mo", "fa": "اجاره ماهانه" }, "default_value": 28 },
+            "factor_c": { "label": { "en": "Months", "fa": "ماه" }, "default_value": 12 },
+            "multiplier": 0.9
+          }
+        }
+      ]
+    }
+  ]
+}

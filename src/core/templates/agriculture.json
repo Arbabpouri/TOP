@@ -1,0 +1,241 @@
+{
+  "schema_version": 1,
+  "id": "agriculture",
+  "name": {
+    "en": "Agro-Industrial & Greenhouse",
+    "fa": "کشاورزی، گلخانه و صنایع تبدیلی"
+  },
+  "description": {
+    "en": "Modern hydroponic greenhouse and cold-storage agribusiness with seasonal crop yields.",
+    "fa": "مجتمع گلخانه‌ای هیدروپونیک و سردخانه با فروش محصول زراعی و بسته‌بندی."
+  },
+  "sector": "agriculture",
+  "is_builtin": true,
+  "defaults": {
+    "horizon": {
+      "construction_periods": 1,
+      "production_periods": 10,
+      "start_year": 2026,
+      "calendar": "jalali",
+      "capacity_utilization": [0.75, 0.9, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+    },
+    "currency": {
+      "reference_currency": "USD",
+      "price_basis": "constant",
+      "default_escalation_rate": 0.03
+    },
+    "capex": [
+      {
+        "id": "capex_farmland",
+        "label": { "en": "Agricultural Land", "fa": "زمین کشاورزی" },
+        "category": "land",
+        "currency": "USD",
+        "driver": {
+          "mode": "unit",
+          "unit_label": { "en": "hectares", "fa": "هکتار" },
+          "unit_price": 25000,
+          "quantities": { "1": 10 }
+        },
+        "depreciation_method": "none",
+        "useful_life": 1
+      },
+      {
+        "id": "capex_greenhouse",
+        "label": { "en": "Greenhouse Structure & Irrigation", "fa": "سازه گلخانه و سیستم آبیاری" },
+        "category": "civil_works",
+        "currency": "USD",
+        "driver": {
+          "mode": "unit",
+          "unit_label": { "en": "sqm", "fa": "متر مربع" },
+          "unit_price": 65,
+          "quantities": { "1": 20000 }
+        },
+        "depreciation_method": "straight_line",
+        "useful_life": 15,
+        "salvage_value_pct": 0.05
+      },
+      {
+        "id": "capex_cold_storage",
+        "label": { "en": "Cold Storage & Sorting Line", "fa": "سردخانه و خط سورتینگ" },
+        "category": "machinery_equipment",
+        "currency": "USD",
+        "driver": { "mode": "direct", "values": { "1": 350000 } },
+        "depreciation_method": "straight_line",
+        "useful_life": 12
+      }
+    ],
+    "revenues": [
+      {
+        "id": "rev_crop_sales",
+        "label": { "en": "Greenhouse Crop Sales", "fa": "فروش محصولات گلخانه‌ای" },
+        "currency": "USD",
+        "driver": {
+          "mode": "unit",
+          "unit_label": { "en": "tons", "fa": "تن" },
+          "unit_price": 1400,
+          "quantities": {
+            "2": 600, "3": 600, "4": 600, "5": 600, "6": 600,
+            "7": 600, "8": 600, "9": 600, "10": 600, "11": 600
+          }
+        },
+        "capacity_linked": true
+      }
+    ],
+    "opex": [
+      {
+        "id": "opex_inputs",
+        "label": { "en": "Seeds, Substrates & Fertilizers", "fa": "بذر، بستر کشت و کود" },
+        "category": "raw_materials",
+        "currency": "USD",
+        "driver": {
+          "mode": "unit",
+          "unit_label": { "en": "hectares", "fa": "هکتار" },
+          "unit_price": 45000,
+          "quantities": {
+            "2": 2, "3": 2, "4": 2, "5": 2, "6": 2,
+            "7": 2, "8": 2, "9": 2, "10": 2, "11": 2
+          }
+        },
+        "variable_share": 0.9
+      },
+      {
+        "id": "opex_water_energy",
+        "label": { "en": "Heating, Cooling & Water", "fa": "گرمایش، سرمایش و آب" },
+        "category": "utilities",
+        "currency": "USD",
+        "driver": {
+          "mode": "formula",
+          "factor_a": { "label": { "en": "Area (1000 sqm)", "fa": "مساحت (هزار متر)" }, "default_value": 20 },
+          "factor_b": { "label": { "en": "Active Months", "fa": "ماه‌های بهره‌برداری" }, "default_value": 11 },
+          "factor_c": { "label": { "en": "Energy Index", "fa": "شاخص مصرف" }, "default_value": 1.2 },
+          "multiplier": 280
+        },
+        "variable_share": 0.7
+      },
+      {
+        "id": "opex_farm_labor",
+        "label": { "en": "Agronomists & Farm Labor", "fa": "کارشناسان و کارگران مزرعه" },
+        "category": "labor",
+        "currency": "USD",
+        "driver": { "mode": "direct", "values": { "2": 140000 } },
+        "variable_share": 0.4
+      },
+      {
+        "id": "opex_cold_chain",
+        "label": { "en": "Packaging & Cold Logistics", "fa": "بسته‌بندی و حمل سردخانه‌ای" },
+        "category": "marketing",
+        "currency": "USD",
+        "driver": { "mode": "percent", "base_ref": "rev_crop_sales", "ratio": 0.08 },
+        "variable_share": 1.0
+      }
+    ],
+    "working_capital": {
+      "recover_at_horizon_end": true,
+      "items": [
+        {
+          "id": "wc_agri_inputs",
+          "label": { "en": "Agro Inputs Inventory", "fa": "موجودی نهاده‌های کشاورزی" },
+          "side": "asset",
+          "mdc": 30,
+          "base_flow": "raw_materials"
+        },
+        {
+          "id": "wc_agri_ar",
+          "label": { "en": "Distributor Receivables", "fa": "مطالبات از خریداران" },
+          "side": "asset",
+          "mdc": 20,
+          "base_flow": "sales_revenue"
+        },
+        {
+          "id": "wc_agri_ap",
+          "label": { "en": "Supplier Payables", "fa": "بدهی به تامین‌کنندگان" },
+          "side": "liability",
+          "mdc": 25,
+          "base_flow": "raw_materials"
+        }
+      ]
+    },
+    "financing": {
+      "equity": { "contributions_by_period": { "1": 1100000 }, "initial_cash": 60000 },
+      "loans": [
+        {
+          "id": "loan_agri_dev",
+          "label": { "en": "Agricultural Development Facility", "fa": "تسهیلات توسعه کشاورزی" },
+          "currency": "USD",
+          "principal": 800000,
+          "disbursement_by_period": { "1": 800000 },
+          "interest_rate": 0.07,
+          "grace_periods": 1,
+          "repayment_periods": 7,
+          "repayment_type": "annuity",
+          "idc_mode": "capitalize"
+        }
+      ]
+    },
+    "tax": {
+      "corporate_tax_rate": 0.15,
+      "tax_holiday_periods": 3,
+      "loss_carry_forward_periods": 5
+    },
+    "discounting": {
+      "discount_rate_total_inv": 0.11,
+      "discount_rate_equity": 0.14,
+      "economic_discount_rate": 0.09
+    }
+  },
+  "tree": [
+    {
+      "id": "grp_agri_capex",
+      "label": { "en": "Fixed Investment", "fa": "سرمایه‌گذاری ثابت" },
+      "group": "capex",
+      "children": [
+        {
+          "id": "capex_farmland",
+          "label": { "en": "Agricultural Land", "fa": "زمین کشاورزی" },
+          "group": "capex",
+          "driver": {
+            "mode": "unit",
+            "unit_label": { "en": "hectares", "fa": "هکتار" },
+            "unit_price": 25000,
+            "quantities": { "1": 10 }
+          }
+        },
+        {
+          "id": "capex_greenhouse",
+          "label": { "en": "Greenhouse Structure", "fa": "سازه گلخانه" },
+          "group": "capex",
+          "driver": {
+            "mode": "unit",
+            "unit_label": { "en": "sqm", "fa": "متر مربع" },
+            "unit_price": 65,
+            "quantities": { "1": 20000 }
+          }
+        },
+        {
+          "id": "capex_cold_storage",
+          "label": { "en": "Cold Storage & Sorting", "fa": "سردخانه و سورتینگ" },
+          "group": "capex",
+          "driver": { "mode": "direct", "values": { "1": 350000 } }
+        }
+      ]
+    },
+    {
+      "id": "grp_agri_rev",
+      "label": { "en": "Crop Revenue", "fa": "درآمد فروش محصول" },
+      "group": "revenue",
+      "children": [
+        {
+          "id": "rev_crop_sales",
+          "label": { "en": "Greenhouse Crop Sales", "fa": "فروش محصول گلخانه‌ای" },
+          "group": "revenue",
+          "driver": {
+            "mode": "unit",
+            "unit_label": { "en": "tons", "fa": "تن" },
+            "unit_price": 1400,
+            "quantities": { "2": 600 }
+          }
+        }
+      ]
+    }
+  ]
+}

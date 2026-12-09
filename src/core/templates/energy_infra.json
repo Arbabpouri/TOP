@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "id": "energy_infra",
+  "name": {
+    "en": "Renewable Energy & Infrastructure",
+    "fa": "انرژی تجدیدپذیر و زیرساخت"
+  },
+  "description": {
+    "en": "20-year utility-scale solar PV plant with PPA electricity generation, O&M per MW, and long-term project finance.",
+    "fa": "نیروگاه خورشیدی مقیاس بزرگ با قرارداد خرید تضمینی برق ۲۰ ساله، هزینه بهره‌برداری به ازای مگاوات و فاینانس بلندمدت."
+  },
+  "sector": "energy_infra",
+  "is_builtin": true,
+  "defaults": {
+    "horizon": {
+      "construction_periods": 2,
+      "production_periods": 20,
+      "start_year": 2026,
+      "calendar": "gregorian",
+      "capacity_utilization": [
+        1.0, 0.995, 0.99, 0.985, 0.98, 0.975, 0.97, 0.965, 0.96, 0.955,
+        0.95, 0.945, 0.94, 0.935, 0.93, 0.925, 0.92, 0.915, 0.91, 0.905
+      ]
+    },
+    "currency": {
+      "reference_currency": "USD",
+      "price_basis": "constant",
+      "default_escalation_rate": 0.025
+    },
+    "capex": [
+      {
+        "id": "capex_solar_pv",
+        "label": { "en": "Solar PV Modules & Inverters", "fa": "پنل‌های خورشیدی و اینورترها" },
+        "category": "machinery_equipment",
+        "currency": "USD",
+        "driver": {
+          "mode": "unit",
+          "unit_label": { "en": "MW", "fa": "مگاوات" },
+          "unit_price": 680000,
+          "quantities": { "1": 4, "2": 6 }
+        },
+        "depreciation_method": "straight_line",
+        "useful_life": 20,
+        "salvage_value_pct": 0.05
+      },
+      {
+        "id": "capex_grid_substation",
+        "label": { "en": "Grid Substation & Interconnection", "fa": "پست برق و اتصال به شبکه" },
+        "category": "civil_works",
+        "currency": "USD",
+        "driver": { "mode": "direct", "values": { "1": 450000, "2": 750000 } },
+        "depreciation_method": "straight_line",
+        "useful_life": 20
+      },
+      {
+        "id": "capex_epc_civil",
+        "label": { "en": "EPC Mounting & Civil Works", "fa": "مهندسی، نصب و سازه" },
+        "category": "pre_production",
+        "currency": "USD",
+        "driver": { "mode": "percent", "base_ref": "capex_solar_pv", "ratio": 0.14 },
+        "depreciation_method": "straight_line",
+        "useful_life": 20
+      }
+    ],
+    "revenues": [
+      {
+        "id": "rev_ppa_power",
+        "label": { "en": "PPA Electricity Generation", "fa": "فروش برق تحت قرارداد PPA" },
+        "currency": "USD",
+        "driver": {
+          "mode": "formula",
+          "factor_a": { "label": { "en": "Installed Capacity (MW)", "fa": "ظرفیت نصب‌شده (مگاوات)" }, "default_value": 10 },
+          "factor_b": { "label": { "en": "Capacity Factor", "fa": "ضریب ظرفیت" }, "default_value": 0.24 },
+          "factor_c": { "label": { "en": "Hours/Year", "fa": "ساعت در سال" }, "default_value": 8760 },
+          "multiplier": 68,
+          "multiplier_label": { "en": "PPA Tariff ($/MWh)", "fa": "تعرفه خرید تضمینی" }
+        },
+        "capacity_linked": true
+      }
+    ],
+    "opex": [
+      {
+        "id": "opex_plant_om",
+        "label": { "en": "Plant O&M Contract", "fa": "قرارداد بهره‌برداری و نگهداری (O&M)" },
+        "category": "maintenance",
+        "currency": "USD",
+        "driver": {
+          "mode": "unit",
+          "unit_label": { "en": "MW-yr", "fa": "مگاوات-سال" },
+          "unit_price": 14000,
+          "quantities": {
+            "3": 10, "4": 10, "5": 10, "6": 10, "7": 10,
+            "8": 10, "9": 10, "10": 10, "11": 10, "12": 10,
+            "13": 10, "14": 10, "15": 10, "16": 10, "17": 10,
+            "18": 10, "19": 10, "20": 10, "21": 10, "22": 10
+          }
+        },
+        "variable_share": 0.1
+      },
+      {
+        "id": "opex_insurance_grid",
+        "label": { "en": "Plant Insurance & Grid Fees", "fa": "بیمه نیروگاه و حق انشعاب" },
+        "category": "overhead",
+        "currency": "USD",
+        "driver": { "mode": "percent", "base_ref": "capex_solar_pv", "ratio": 0.012 },
+        "variable_share": 0.0
+      }
+    ],
+    "working_capital": {
+      "recover_at_horizon_end": true,
+      "items": [
+        {
+          "id": "wc_energy_ar",
+          "label": { "en": "Offtaker Utility Receivables", "fa": "مطالبات از شرکت برق" },
+          "side": "asset",
+          "mdc": 45,
+          "base_flow": "sales_revenue"
+        },
+        {
+          "id": "wc_energy_ap",
+          "label": { "en": "O&M Payables", "fa": "بدهی پیمانکار بهره‌برداری" },
+          "side": "liability",
+          "mdc": 30,
+          "base_flow": "operating_costs"
+        }
+      ]
+    },
+    "financing": {
+      "equity": { "contributions_by_period": { "1": 1500000, "2": 1800000 }, "initial_cash": 150000 },
+      "loans": [
+        {
+          "id": "loan_green_infra",
+          "label": { "en": "Green Infrastructure Senior Debt", "fa": "تسهیلات ارزی زیرساخت انرژی" },
+          "currency": "USD",
+          "principal": 5800000,
+          "disbursement_by_period": { "1": 2200000, "2": 3600000 },
+          "interest_rate": 0.065,
+          "grace_periods": 2,
+          "repayment_periods": 14,
+          "repayment_type": "annuity",
+          "idc_mode": "capitalize"
+        }
+      ]
+    },
+    "tax": {
+      "corporate_tax_rate": 0.2,
+      "tax_holiday_periods": 5,
+      "loss_carry_forward_periods": 5
+    },
+    "discounting": {
+      "discount_rate_total_inv": 0.09,
+      "discount_rate_equity": 0.12,
+      "economic_discount_rate": 0.08
+    }
+  },
+  "tree": [
+    {
+      "id": "grp_energy_capex",
+      "label": { "en": "Power Plant CapEx", "fa": "سرمایه‌گذاری نیروگاه" },
+      "group": "capex",
+      "children": [
+        {
+          "id": "capex_solar_pv",
+          "label": { "en": "Solar PV Modules", "fa": "پنل‌های خورشیدی" },
+          "group": "capex",
+          "driver": {
+            "mode": "unit",
+            "unit_label": { "en": "MW", "fa": "مگاوات" },
+            "unit_price": 680000,
+            "quantities": { "1": 4, "2": 6 }
+          }
+        },
+        {
+          "id": "capex_grid_substation",
+          "label": { "en": "Grid Substation", "fa": "پست برق" },
+          "group": "capex",
+          "driver": { "mode": "direct", "values": { "1": 450000, "2": 750000 } }
+        }
+      ]
+    },
+    {
+      "id": "grp_energy_rev",
+      "label": { "en": "Electricity Generation", "fa": "تولید و فروش برق" },
+      "group": "revenue",
+      "children": [
+        {
+          "id": "rev_ppa_power",
+          "label": { "en": "PPA Electricity", "fa": "فروش برق PPA" },
+          "group": "revenue",
+          "driver": {
+            "mode": "formula",
+            "factor_a": { "label": { "en": "MW", "fa": "مگاوات" }, "default_value": 10 },
+            "factor_b": { "label": { "en": "Capacity Factor", "fa": "ضریب ظرفیت" }, "default_value": 0.24 },
+            "factor_c": { "label": { "en": "Hours/Yr", "fa": "ساعت سال" }, "default_value": 8760 },
+            "multiplier": 68
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -18,6 +18,9 @@ class TopBar:
         state: AppState,
         *,
         on_open_drawer: Callable[[Any], Any],
+        on_open_projects: Callable[[Any], Any] | None = None,
+        on_undo: Callable[[Any], Any] | None = None,
+        on_redo: Callable[[Any], Any] | None = None,
         on_toggle_language: Callable[[Any], Any],
         on_toggle_theme: Callable[[Any], Any],
         on_toggle_calendar: Callable[[Any], Any],
@@ -25,6 +28,9 @@ class TopBar:
     ) -> None:
         self._state = state
         self._on_open_drawer = on_open_drawer
+        self._on_open_projects = on_open_projects
+        self._on_undo = on_undo
+        self._on_redo = on_redo
         self._on_toggle_language = on_toggle_language
         self._on_toggle_theme = on_toggle_theme
         self._on_toggle_calendar = on_toggle_calendar
@@ -42,8 +48,16 @@ class TopBar:
         self._project_title = ft.Text(
             size=14,
             weight=ft.FontWeight.W_500,
+            max_lines=1,
             overflow=ft.TextOverflow.ELLIPSIS,
+            expand=True,
         )
+        self._projects_btn = ft.TextButton(
+            icon=ft.Icons.FOLDER_OPEN,
+            on_click=self._on_open_projects,
+        )
+        self._undo_btn = ft.IconButton(icon=ft.Icons.UNDO, on_click=self._on_undo)
+        self._redo_btn = ft.IconButton(icon=ft.Icons.REDO, on_click=self._on_redo)
         self._digits_btn = ft.TextButton(on_click=self._on_toggle_digits)
         self._calendar_btn = ft.TextButton(
             icon=ft.Icons.CALENDAR_MONTH,
@@ -76,6 +90,9 @@ class TopBar:
                         spacing=2,
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         controls=[
+                            self._projects_btn,
+                            self._undo_btn,
+                            self._redo_btn,
                             self._digits_btn,
                             self._calendar_btn,
                             self._lang_btn,
@@ -105,8 +122,29 @@ class TopBar:
         brand_text.value = t("app.title")
         brand_text.color = tokens.on_primary
 
-        self._project_title.value = t("app.untitled_project")
+        dirty_mark = " *" if self._state.dirty else ""
+        title_text = self._state.project.name.get(self._state.language)
+        self._project_title.value = f"{title_text}{dirty_mark}"
         self._project_title.color = tokens.topbar_text
+
+        self._projects_btn.visible = self._on_open_projects is not None
+        self._projects_btn.content = t("topbar.projects")
+        self._projects_btn.tooltip = t("topbar.projects_tooltip")
+        self._projects_btn.style = ft.ButtonStyle(color=tokens.topbar_text)
+
+        self._undo_btn.visible = self._on_undo is not None
+        self._undo_btn.disabled = not self._state.undo.can_undo
+        self._undo_btn.icon_color = (
+            tokens.topbar_text if self._state.undo.can_undo else tokens.text_secondary
+        )
+        self._undo_btn.tooltip = t("topbar.undo_tooltip")
+
+        self._redo_btn.visible = self._on_redo is not None
+        self._redo_btn.disabled = not self._state.undo.can_redo
+        self._redo_btn.icon_color = (
+            tokens.topbar_text if self._state.undo.can_redo else tokens.text_secondary
+        )
+        self._redo_btn.tooltip = t("topbar.redo_tooltip")
 
         self._digits_btn.content = t(
             "topbar.digits_persian" if self._state.persian_digits else "topbar.digits_latin"

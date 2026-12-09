@@ -84,8 +84,21 @@ class StatusBar:
         self._calc_text.value = t("statusbar.calc_idle")
         self._calc_text.color = tokens.text_secondary
 
-        self._balance_text.value = t("statusbar.balance_pending")
-        self._balance_text.color = tokens.text_secondary
+        if self._state.storage_error:
+            self._balance_text.value = self._state.storage_error
+            self._balance_text.color = tokens.negative
+        elif self._state.saving:
+            self._balance_text.value = t("statusbar.saving")
+            self._balance_text.color = tokens.text_secondary
+        elif self._state.dirty:
+            self._balance_text.value = t("statusbar.unsaved")
+            self._balance_text.color = tokens.status_dots.warning
+        elif self._state.last_saved_at is not None:
+            self._balance_text.value = t("statusbar.saved")
+            self._balance_text.color = tokens.status_dots.valid
+        else:
+            self._balance_text.value = t("statusbar.balance_pending")
+            self._balance_text.color = tokens.text_secondary
 
         self._calendar_text.value = t(
             "topbar.calendar_jalali"

@@ -4,21 +4,27 @@ from __future__ import annotations
 
 import contextlib
 import datetime
+import sys
 from pathlib import Path
 
 import flet as ft
 
 from core import __version__
+from core.domain import Project
+from core.storage import StorageError, get_repository
 from i18n.manager import format_jalali_date, format_number, format_period_year
 from ui.components import ModeSwitcher, NavTree, StatusBar, TopBar
+from ui.dialogs import open_project_manager_dialog
 from ui.state.app_state import (
     PREF_CALENDAR,
     PREF_LANGUAGE,
+    PREF_LAST_PROJECT_ID,
     PREF_PERSIAN_DIGITS,
     PREF_THEME,
     AppState,
 )
 from ui.theme import FONT_ASSETS, NodeStatus, build_flet_theme
+from ui.views import DataInputView, ProjectSetupView, TaxesDiscountView
 
 _ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
 _STATUS_ORDER: tuple[NodeStatus, ...] = ("empty", "populated", "valid", "warning", "error")
@@ -26,7 +32,7 @@ _SAMPLE_DATE = datetime.date(2026, 3, 21)
 
 
 class WorkspacePlaceholder:
-    """Phase 1 placeholder panel showing active mode, node, and locale formatting preview."""
+    """Placeholder panel for modes not yet connected (`calculate`, `results`, `charts`)."""
 
     def __init__(self, state: AppState) -> None:
         self._state = state
@@ -212,15 +218,16 @@ class WorkspacePlaceholder:
         ]
 
 
-async def _load_preferences(page: ft.Page, state: AppState) -> None:
-    """Restore persisted language, theme, calendar, and numeral preferences."""
+async def _load_preferences(page: ft.Page, state: AppState) -> str | None:
+    """Restore persisted language, theme, calendar, numeral prefs, and last project ID."""
     try:
         saved_lang = await page.shared_preferences.get(PREF_LANGUAGE)
         saved_theme = await page.shared_preferences.get(PREF_THEME)
         saved_calendar = await page.shared_preferences.get(PREF_CALENDAR)
         saved_digits = await page.shared_preferences.get(PREF_PERSIAN_DIGITS)
+        last_project_id = await page.shared_preferences.get(PREF_LAST_PROJECT_ID)
     except Exception:
-        return
+        return None
 
     if isinstance(saved_lang, str):
         state.set_language(saved_lang, sync_defaults=False)
@@ -235,6 +242,8 @@ async def _load_preferences(page: ft.Page, state: AppState) -> None:
     elif isinstance(saved_lang, str):
         state.set_persian_digits(saved_lang == "fa")
 
+    return last_project_id if isinstance(last_project_id, str) else None
+
 
 async def _save_pref(page: ft.Page, key: str, value: str | bool) -> None:
     with contextlib.suppress(Exception):
@@ -242,8 +251,9 @@ async def _save_pref(page: ft.Page, key: str, value: str | bool) -> None:
 
 
 async def main(page: ft.Page) -> None:
-    """Configure the Flet page and mount the Phase 1 TOP shell."""
+    """Configure the Flet page and mount the TOP application shell."""
     state = AppState()
+    repository = get_repository(is_web=bool(page.web and sys.platform == "emscripten"))
 
     def handle_resize(event: ft.PageResizeEvent) -> None:
         if state.set_viewport_width(event.width) and not state.is_compact:
@@ -258,15 +268,92 @@ async def main(page: ft.Page) -> None:
     page.theme = build_flet_theme("light")
     page.dark_theme = build_flet_theme("dark")
 
-    await _load_preferences(page, state)
+    last_project_id = await _load_preferences(page, state)
     if page.width:
         state.set_viewport_width(page.width)
+
+    # Restore last project or persist initial default study
+    if last_project_id:
+        try:
+            loaded = await repository.get(last_project_id)
+            state.load_project(loaded, mark_clean=True)
+            state.mark_saved(loaded.updated_at)
+        except StorageError:
+            last_project_id = None
+
+    if not last_project_id:
+        try:
+            summaries = await repository.list_projects()
+            if summaries:
+                loaded = await repository.get(summaries[0].id)
+                state.load_project(loaded, mark_clean=True)
+                state.mark_saved(loaded.updated_at)
+                await _save_pref(page, PREF_LAST_PROJECT_ID, loaded.id)
+            else:
+                saved = await repository.save(state.project)
+                state.mark_saved(saved.updated_at)
+                await _save_pref(page, PREF_LAST_PROJECT_ID, saved.id)
+        except StorageError as err:
+            state.set_storage_error(str(err))
+
+    async def _autosave_async(proj: Project) -> None:
+        state.mark_saving(True)
+        try:
+            saved = await repository.save(proj)
+            await _save_pref(page, PREF_LAST_PROJECT_ID, saved.id)
+            state.mark_saved(saved.updated_at)
+        except StorageError as err:
+            state.set_storage_error(str(err))
+
+    def schedule_autosave(proj: Project) -> None:
+        page.run_task(_autosave_async, proj)
+
+    def show_toast(message: str) -> None:
+        tokens = state.tokens
+        page.show_dialog(
+            ft.SnackBar(
+                content=ft.Text(message, color=tokens.on_primary),
+                bgcolor=tokens.primary,
+            )
+        )
+
+    state.on_autosave = schedule_autosave
+    state.on_toast = show_toast
 
     async def handle_open_drawer(_event: ft.Event[ft.IconButton]) -> None:
         await page.show_drawer()  # type: ignore[no-untyped-call]
 
     def handle_drawer_select(_node_id: str) -> None:
         page.run_task(page.close_drawer)
+
+    def handle_open_projects(_event: ft.Event[ft.TextButton]) -> None:
+        open_project_manager_dialog(
+            page,
+            state,
+            repository,
+            on_project_activated=lambda pid: page.run_task(
+                _save_pref, page, PREF_LAST_PROJECT_ID, pid
+            ),
+        )
+
+    def handle_undo(_event: ft.Event[ft.IconButton] | None = None) -> None:
+        state.perform_undo()
+
+    def handle_redo(_event: ft.Event[ft.IconButton] | None = None) -> None:
+        state.perform_redo()
+
+    def handle_keyboard(event: ft.KeyboardEvent) -> None:
+        if not (event.ctrl or event.meta):
+            return
+        key = (event.key or "").lower()
+        if key == "z" and event.shift:
+            state.perform_redo()
+        elif key == "z":
+            state.perform_undo()
+        elif key == "y":
+            state.perform_redo()
+
+    page.on_keyboard_event = handle_keyboard
 
     def handle_toggle_language(_event: ft.ControlEvent) -> None:
         lang = state.toggle_language()
@@ -289,14 +376,21 @@ async def main(page: ft.Page) -> None:
     top_bar = TopBar(
         state,
         on_open_drawer=handle_open_drawer,
+        on_open_projects=handle_open_projects,
+        on_undo=handle_undo,
+        on_redo=handle_redo,
         on_toggle_language=handle_toggle_language,
         on_toggle_theme=handle_toggle_theme,
         on_toggle_calendar=handle_toggle_calendar,
         on_toggle_digits=handle_toggle_digits,
     )
     mode_switcher = ModeSwitcher(state)
-    nav_tree = NavTree(state, on_drawer_select=handle_drawer_select)
-    workspace = WorkspacePlaceholder(state)
+    nav_tree = NavTree(state, page=page, on_drawer_select=handle_drawer_select)
+    setup_view = ProjectSetupView(state, page=page)
+    data_input_view = DataInputView(state, page=page)
+    taxes_discount_view = TaxesDiscountView(state)
+    placeholder_view = WorkspacePlaceholder(state)
+    workspace_host = ft.Container(expand=True, content=setup_view.control)
     status_bar = StatusBar(state, version=__version__)
     vertical_divider = ft.VerticalDivider(width=1, thickness=1)
 
@@ -313,8 +407,22 @@ async def main(page: ft.Page) -> None:
         top_bar.update_state()
         mode_switcher.update_state()
         nav_tree.update_state()
-        workspace.update_state()
         status_bar.update_state()
+
+        if state.mode == "data_input":
+            mod = state.selected_node_id
+            if mod in ("setup", "currency"):
+                setup_view.update_state()
+                workspace_host.content = setup_view.control
+            elif mod in ("taxes", "discounting"):
+                taxes_discount_view.update_state()
+                workspace_host.content = taxes_discount_view.control
+            else:
+                data_input_view.update_state()
+                workspace_host.content = data_input_view.control
+        else:
+            placeholder_view.update_state()
+            workspace_host.content = placeholder_view.control
 
         vertical_divider.visible = not state.is_compact
         vertical_divider.color = tokens.grid_border
@@ -338,7 +446,7 @@ async def main(page: ft.Page) -> None:
                     controls=[
                         nav_tree.control,
                         vertical_divider,
-                        workspace.control,
+                        workspace_host,
                     ],
                 ),
                 status_bar.control,

@@ -1,5 +1,47 @@
-"""Observable UI state package."""
+"""Observable UI state and Undo/row-tool helpers."""
 
-from ui.state.app_state import AppMode, AppState, NavGroup, NavNode
+from ui.state.app_state import AppMode, AppState, NavGroup, NavNode, compute_module_statuses
+from ui.state.undo import (
+    UndoManager,
+    add_tree_node,
+    apply_growth,
+    clear_series,
+    delete_tree_node,
+    duplicate_tree_node,
+    fill_production_only,
+    fill_right,
+    find_tree_node,
+    format_tsv_rows,
+    interpolate_series,
+    parse_tsv_matrix,
+    rename_tree_node,
+    reorder_tree_node,
+    scale_series,
+    slugify_node_id,
+    toggle_tree_node,
+)
 
-__all__ = ["AppMode", "AppState", "NavGroup", "NavNode"]
+__all__ = [
+    "AppMode",
+    "AppState",
+    "NavGroup",
+    "NavNode",
+    "UndoManager",
+    "add_tree_node",
+    "apply_growth",
+    "clear_series",
+    "compute_module_statuses",
+    "delete_tree_node",
+    "duplicate_tree_node",
+    "fill_production_only",
+    "fill_right",
+    "find_tree_node",
+    "format_tsv_rows",
+    "interpolate_series",
+    "parse_tsv_matrix",
+    "rename_tree_node",
+    "reorder_tree_node",
+    "scale_series",
+    "slugify_node_id",
+    "toggle_tree_node",
+]

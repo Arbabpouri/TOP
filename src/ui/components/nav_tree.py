@@ -7,7 +7,10 @@ from typing import Any, cast
 
 import flet as ft
 
+from core.domain import BilingualText, DirectDriver, DriverType, NodeGroup, TreeNode
+from ui.dialogs.custom_node_dialog import open_custom_node_dialog
 from ui.state.app_state import AppState, NavGroup, NavNode
+from ui.state.undo import find_tree_node
 
 _ICON_MAP: dict[str, ft.IconData] = {
     "tune": ft.Icons.TUNE,
@@ -30,9 +33,11 @@ class NavTree:
         self,
         state: AppState,
         *,
+        page: ft.Page | None = None,
         on_drawer_select: Callable[[str], Any] | None = None,
     ) -> None:
         self._state = state
+        self._page = page
         self._on_drawer_select = on_drawer_select
 
         self._header_title = ft.Text(size=13, weight=ft.FontWeight.BOLD)
@@ -212,6 +217,270 @@ class NavTree:
                 )
         return controls
 
+    def _open_add_node(self, parent_id: str | None) -> None:
+        if self._page is None:
+            return
+        parent = (
+            find_tree_node(self._state.project.tree, parent_id) if parent_id is not None else None
+        )
+        default_group: NodeGroup = parent.group if parent is not None else "capex"
+
+        def _submit(
+            label: BilingualText,
+            group: NodeGroup,
+            is_sub: bool,
+            drv_type: DriverType,
+        ) -> None:
+            from core.domain import (
+                DriverSpec,
+                FormulaDriver,
+                FormulaFactor,
+                PercentageDriver,
+                UnitDriver,
+            )
+
+            driver: DriverSpec | None = None
+            if not is_sub:
+                if drv_type == "direct":
+                    driver = DirectDriver()
+                elif drv_type == "unit":
+                    driver = UnitDriver()
+                elif drv_type == "percent":
+                    driver = PercentageDriver(base_ref="capex.total", ratio=0.05)
+                else:
+                    driver = FormulaDriver(
+                        factor_a=FormulaFactor(
+                            label=BilingualText(en="Factor A", fa="عامل الف"),
+                            default_value=1.0,
+                        ),
+                        factor_b=FormulaFactor(
+                            label=BilingualText(en="Factor B", fa="عامل ب"),
+                            default_value=1.0,
+                        ),
+                        factor_c=FormulaFactor(
+                            label=BilingualText(en="Factor C", fa="عامل ج"),
+                            default_value=1.0,
+                        ),
+                    )
+            self._state.add_analytical_node(
+                parent_id=parent_id,
+                label=label,
+                group=group,
+                is_group=is_sub,
+                driver=driver,
+            )
+
+        open_custom_node_dialog(
+            self._page,
+            self._state,
+            mode="add",
+            default_group=default_group,
+            parent_id=parent_id,
+            on_submit_add=_submit,
+        )
+
+    def _open_rename_node(self, node: TreeNode) -> None:
+        if self._page is None:
+            return
+        open_custom_node_dialog(
+            self._page,
+            self._state,
+            mode="rename",
+            initial_en=node.label.en,
+            initial_fa=node.label.fa,
+            on_submit_rename=lambda lbl: self._state.rename_analytical_node(node.id, lbl),
+        )
+
+    def _build_analytical_tree_controls(self, *, in_drawer: bool) -> list[ft.Control]:
+        t = self._state.i18n.t
+        tokens = self._state.tokens
+        lang = self._state.language
+
+        selected_id = self._state.selected_tree_node_id
+        selected_node = (
+            find_tree_node(self._state.project.tree, selected_id)
+            if selected_id is not None
+            else None
+        )
+
+        crud_bar = ft.Row(
+            spacing=0,
+            wrap=True,
+            controls=[
+                ft.IconButton(
+                    icon=ft.Icons.ADD,
+                    icon_size=15,
+                    tooltip=t("tree.crud.add"),
+                    icon_color=tokens.primary,
+                    on_click=lambda _e: self._open_add_node(
+                        selected_node.id
+                        if selected_node is not None and not selected_node.is_leaf
+                        else None
+                    ),
+                ),
+                ft.IconButton(
+                    icon=ft.Icons.CREATE_NEW_FOLDER_OUTLINED,
+                    icon_size=15,
+                    tooltip=t("tree.crud.add_root"),
+                    icon_color=tokens.text_secondary,
+                    on_click=lambda _e: self._open_add_node(None),
+                ),
+                ft.IconButton(
+                    icon=ft.Icons.DRIVE_FILE_RENAME_OUTLINE,
+                    icon_size=15,
+                    tooltip=t("tree.crud.rename"),
+                    disabled=selected_node is None,
+                    icon_color=tokens.text_secondary if selected_node else tokens.grid_border,
+                    on_click=lambda _e: (
+                        self._open_rename_node(selected_node) if selected_node else None
+                    ),
+                ),
+                ft.IconButton(
+                    icon=ft.Icons.COPY_ALL_OUTLINED,
+                    icon_size=15,
+                    tooltip=t("tree.crud.duplicate"),
+                    disabled=selected_node is None,
+                    icon_color=tokens.text_secondary if selected_node else tokens.grid_border,
+                    on_click=lambda _e: (
+                        self._state.duplicate_analytical_node(selected_node.id)
+                        if selected_node
+                        else None
+                    ),
+                ),
+                ft.IconButton(
+                    icon=ft.Icons.ARROW_UPWARD,
+                    icon_size=15,
+                    tooltip=t("tree.crud.move_up"),
+                    disabled=selected_node is None,
+                    icon_color=tokens.text_secondary if selected_node else tokens.grid_border,
+                    on_click=lambda _e: (
+                        self._state.reorder_analytical_node(selected_node.id, -1)
+                        if selected_node
+                        else None
+                    ),
+                ),
+                ft.IconButton(
+                    icon=ft.Icons.ARROW_DOWNWARD,
+                    icon_size=15,
+                    tooltip=t("tree.crud.move_down"),
+                    disabled=selected_node is None,
+                    icon_color=tokens.text_secondary if selected_node else tokens.grid_border,
+                    on_click=lambda _e: (
+                        self._state.reorder_analytical_node(selected_node.id, 1)
+                        if selected_node
+                        else None
+                    ),
+                ),
+                ft.IconButton(
+                    icon=ft.Icons.VISIBILITY_OUTLINED,
+                    icon_size=15,
+                    tooltip=t("tree.crud.toggle"),
+                    disabled=selected_node is None,
+                    icon_color=tokens.text_secondary if selected_node else tokens.grid_border,
+                    on_click=lambda _e: (
+                        self._state.toggle_analytical_node(selected_node.id)
+                        if selected_node
+                        else None
+                    ),
+                ),
+                ft.IconButton(
+                    icon=ft.Icons.DELETE_OUTLINE,
+                    icon_size=15,
+                    tooltip=t("tree.crud.delete"),
+                    disabled=selected_node is None,
+                    icon_color=tokens.negative if selected_node else tokens.grid_border,
+                    on_click=lambda _e: (
+                        self._state.delete_analytical_node(selected_node.id)
+                        if selected_node
+                        else None
+                    ),
+                ),
+            ],
+        )
+
+        controls: list[ft.Control] = [
+            ft.Divider(height=1, color=tokens.grid_border),
+            ft.Container(
+                padding=ft.Padding.symmetric(horizontal=10, vertical=4),
+                content=ft.Text(
+                    value=t("tree.analytical_title"),
+                    size=11,
+                    weight=ft.FontWeight.BOLD,
+                    color=tokens.text_secondary,
+                ),
+            ),
+            ft.Container(
+                padding=ft.Padding.symmetric(horizontal=6),
+                content=crud_bar,
+            ),
+        ]
+
+        def _render_nodes(nodes: list[TreeNode], depth: int) -> None:
+            for item in nodes:
+                is_sel = item.id == selected_id
+                dot_color = (
+                    tokens.status_dots.populated if item.enabled else tokens.status_dots.empty
+                )
+
+                def _click_tree(_e: ft.Event[ft.Container], tid: str = item.id) -> None:
+                    self._state.select_tree_node(tid)
+                    if in_drawer and self._on_drawer_select is not None:
+                        self._on_drawer_select(tid)
+
+                controls.append(
+                    ft.Container(
+                        ink=True,
+                        border_radius=5,
+                        padding=ft.Padding.only(
+                            left=10 + depth * 12 if not self._state.rtl else 8,
+                            right=10 + depth * 12 if self._state.rtl else 8,
+                            top=5,
+                            bottom=5,
+                        ),
+                        margin=ft.Margin.symmetric(horizontal=8, vertical=1),
+                        bgcolor=tokens.selected_bg if is_sel else None,
+                        on_click=_click_tree,
+                        content=ft.Row(
+                            spacing=6,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                            controls=[
+                                ft.Container(
+                                    width=7,
+                                    height=7,
+                                    border_radius=4,
+                                    bgcolor=dot_color,
+                                ),
+                                ft.Icon(
+                                    ft.Icons.FOLDER_OUTLINED
+                                    if not item.is_leaf
+                                    else ft.Icons.SUBDIRECTORY_ARROW_RIGHT,
+                                    size=14,
+                                    color=tokens.primary if is_sel else tokens.text_secondary,
+                                ),
+                                ft.Text(
+                                    item.label.get(lang),
+                                    size=12,
+                                    weight=(
+                                        ft.FontWeight.W_600 if is_sel else ft.FontWeight.NORMAL
+                                    ),
+                                    color=(
+                                        tokens.text_primary
+                                        if item.enabled
+                                        else tokens.text_secondary
+                                    ),
+                                    expand=True,
+                                    overflow=ft.TextOverflow.ELLIPSIS,
+                                ),
+                            ],
+                        ),
+                    )
+                )
+                if item.children:
+                    _render_nodes(item.children, depth + 1)
+
+        _render_nodes(self._state.project.tree, 0)
+        return controls
+
     def update_state(self) -> None:
         """Synchronize tree panel, collapsed width, and drawer items from `AppState`."""
         t = self._state.i18n.t
@@ -243,6 +512,7 @@ class NavTree:
         else:
             for group in self._state.nav_groups:
                 tree_controls.extend(self._build_group_controls(group, in_drawer=False))
+            tree_controls.extend(self._build_analytical_tree_controls(in_drawer=False))
         self._tree_column.controls = tree_controls
 
         drawer_controls: list[ft.Control] = [
@@ -259,5 +529,6 @@ class NavTree:
         ]
         for group in self._state.nav_groups:
             drawer_controls.extend(self._build_group_controls(group, in_drawer=True))
+        drawer_controls.extend(self._build_analytical_tree_controls(in_drawer=True))
         self.drawer.bgcolor = tokens.surface
         self.drawer.controls = drawer_controls

@@ -40,7 +40,11 @@ See repository `README.md` and `.agents/AGENT_INDEX.md`. Source lives in `src/` 
 - `src/core/templates/`: JSON schema (`schema.json`), 8 built-in bilingual sector templates, and `TemplateRegistry` with custom template creation (`TemplateDefinition.from_project`) and project instantiation.
 - `src/core/storage/`: `ProjectRepository` interface (`base.py`), portable `.cmf.json` / `.cmftemplate.json` serializer with `schema_version` migration hooks (`serializer.py`), `MemoryRepository`, `SQLiteRepository`, lazy-`js` `IndexedDBRepository`, and `get_repository()` factory.
 
+### Phase 3 pure-Python math & UNIDO engine (`src/core/math/`, `src/core/engine/`)
+- `src/core/math/solvers.py`: `npv`, `pmt`, `brentq`, `irr`, `mirr` returning typed `SolverResult` (zero SciPy/NumPy).
+- `src/core/engine/`: modular pipeline (`escalation` -> `drivers` -> `depreciation` -> `operations` -> `working_capital` -> `debt` -> `overdraft` -> `statements` -> `dcf` -> `economic` -> `sensitivity`) orchestrated by `pipeline.py` (`run_financial_engine`, `run_incremental_analysis`), enforcing `AccountingImbalanceError` on every period.
+
 ## Dependency policy
 Pyodide-safe runtime dependencies only (see `.agents/rules/01_architecture_and_wasm.md`). Approved: `flet`, `pydantic`, `openpyxl`, `fpdf2`, `jdatetime`.
 
-_Updated through Phase 2._
+_Updated through Phase 3._

@@ -1,0 +1,218 @@
+{
+  "schema_version": 1,
+  "id": "services_medical",
+  "name": {
+    "en": "Healthcare Clinic & Medical Services",
+    "fa": "خدمات درمانی، کلینیک و سلامت"
+  },
+  "description": {
+    "en": "Outpatient specialty clinic and diagnostic imaging center with specialist fees and medical consumables.",
+    "fa": "کلینیک تخصصی و مرکز تصویربرداری پزشکی شامل تجهیزات تشخیصی، پزشکان و ملزومات مصرفی."
+  },
+  "sector": "services_medical",
+  "is_builtin": true,
+  "defaults": {
+    "horizon": {
+      "construction_periods": 1,
+      "production_periods": 10,
+      "start_year": 2026,
+      "calendar": "jalali",
+      "capacity_utilization": [0.6, 0.8, 0.95, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+    },
+    "currency": {
+      "reference_currency": "USD",
+      "price_basis": "constant",
+      "default_escalation_rate": 0.03
+    },
+    "capex": [
+      {
+        "id": "capex_clinic_fitout",
+        "label": { "en": "Clinic Fit-Out & Clean Rooms", "fa": "آماده‌سازی فضا و اتاق‌های کلینیک" },
+        "category": "civil_works",
+        "currency": "USD",
+        "driver": {
+          "mode": "unit",
+          "unit_label": { "en": "sqm", "fa": "متر مربع" },
+          "unit_price": 750,
+          "quantities": { "1": 600 }
+        },
+        "depreciation_method": "straight_line",
+        "useful_life": 15
+      },
+      {
+        "id": "capex_medical_equip",
+        "label": { "en": "Diagnostic & Imaging Equipment", "fa": "تجهیزات تشخیصی و تصویربرداری" },
+        "category": "machinery_equipment",
+        "currency": "USD",
+        "driver": { "mode": "direct", "values": { "1": 750000 } },
+        "depreciation_method": "straight_line",
+        "useful_life": 8,
+        "salvage_value_pct": 0.1
+      },
+      {
+        "id": "capex_his_software",
+        "label": { "en": "HIS Software & Health Licensing", "fa": "نرم‌افزار HIS و مجوزهای درمانی" },
+        "category": "intangibles",
+        "currency": "USD",
+        "driver": { "mode": "direct", "values": { "1": 65000 } },
+        "depreciation_method": "straight_line",
+        "useful_life": 5
+      }
+    ],
+    "revenues": [
+      {
+        "id": "rev_consultations",
+        "label": { "en": "Outpatient Consultations & Procedures", "fa": "درآمد ویزیت و خدمات سرپایی" },
+        "currency": "USD",
+        "driver": {
+          "mode": "formula",
+          "factor_a": { "label": { "en": "Specialist Rooms", "fa": "تعداد اتاق پزشک" }, "default_value": 8 },
+          "factor_b": { "label": { "en": "Patients/Room/Day", "fa": "بیمار روزانه هر اتاق" }, "default_value": 16 },
+          "factor_c": { "label": { "en": "Working Days/Yr", "fa": "روز کاری سالانه" }, "default_value": 280 },
+          "multiplier": 28,
+          "multiplier_label": { "en": "Average Visit Fee ($)", "fa": "تعرفه متوسط هر مراجعه" }
+        },
+        "capacity_linked": true
+      },
+      {
+        "id": "rev_diagnostics",
+        "label": { "en": "Lab & Diagnostic Imaging", "fa": "آزمایشگاه و تصویربرداری" },
+        "currency": "USD",
+        "driver": { "mode": "percent", "base_ref": "rev_consultations", "ratio": 0.45 },
+        "capacity_linked": true
+      }
+    ],
+    "opex": [
+      {
+        "id": "opex_medical_staff",
+        "label": { "en": "Physicians, Nurses & Technicians", "fa": "پزشکان، پرستاران و کارشناسان" },
+        "category": "labor",
+        "currency": "USD",
+        "driver": {
+          "mode": "percent",
+          "base_ref": "rev_consultations",
+          "ratio": 0.42
+        },
+        "variable_share": 0.65
+      },
+      {
+        "id": "opex_consumables",
+        "label": { "en": "Medical & Lab Consumables", "fa": "ملزومات مصرفی پزشکی و آزمایشگاه" },
+        "category": "raw_materials",
+        "currency": "USD",
+        "driver": {
+          "mode": "percent",
+          "base_ref": "rev_diagnostics",
+          "ratio": 0.28
+        },
+        "variable_share": 0.95
+      },
+      {
+        "id": "opex_equip_maint",
+        "label": { "en": "Equipment Calibration & Maintenance", "fa": "کالیبراسیون و نگهداری تجهیزات" },
+        "category": "maintenance",
+        "currency": "USD",
+        "driver": { "mode": "percent", "base_ref": "capex_medical_equip", "ratio": 0.06 },
+        "variable_share": 0.15
+      }
+    ],
+    "working_capital": {
+      "recover_at_horizon_end": true,
+      "items": [
+        {
+          "id": "wc_med_consumables",
+          "label": { "en": "Medical Consumables Stock", "fa": "موجودی ملزومات مصرفی" },
+          "side": "asset",
+          "mdc": 30,
+          "base_flow": "raw_materials"
+        },
+        {
+          "id": "wc_med_insurance_ar",
+          "label": { "en": "Insurance Payer Receivables", "fa": "مطالبات از بیمه‌ها" },
+          "side": "asset",
+          "mdc": 45,
+          "base_flow": "sales_revenue"
+        },
+        {
+          "id": "wc_med_ap",
+          "label": { "en": "Medical Supplier Payables", "fa": "بدهی به تامین‌کنندگان پزشکی" },
+          "side": "liability",
+          "mdc": 30,
+          "base_flow": "raw_materials"
+        }
+      ]
+    },
+    "financing": {
+      "equity": { "contributions_by_period": { "1": 800000 }, "initial_cash": 80000 },
+      "loans": [
+        {
+          "id": "loan_medical_equip",
+          "label": { "en": "Medical Equipment Leasing Loan", "fa": "تسهیلات تجهیزات پزشکی" },
+          "currency": "USD",
+          "principal": 500000,
+          "disbursement_by_period": { "1": 500000 },
+          "interest_rate": 0.09,
+          "grace_periods": 1,
+          "repayment_periods": 5,
+          "repayment_type": "equal_principal",
+          "idc_mode": "capitalize"
+        }
+      ]
+    },
+    "tax": {
+      "corporate_tax_rate": 0.2,
+      "tax_holiday_periods": 1,
+      "loss_carry_forward_periods": 5
+    },
+    "discounting": {
+      "discount_rate_total_inv": 0.13,
+      "discount_rate_equity": 0.16,
+      "economic_discount_rate": 0.09
+    }
+  },
+  "tree": [
+    {
+      "id": "grp_med_capex",
+      "label": { "en": "Clinic Setup & Equipment", "fa": "تجهیز کلینیک" },
+      "group": "capex",
+      "children": [
+        {
+          "id": "capex_clinic_fitout",
+          "label": { "en": "Clinic Fit-Out", "fa": "آماده‌سازی فضا" },
+          "group": "capex",
+          "driver": {
+            "mode": "unit",
+            "unit_label": { "en": "sqm", "fa": "متر مربع" },
+            "unit_price": 750,
+            "quantities": { "1": 600 }
+          }
+        },
+        {
+          "id": "capex_medical_equip",
+          "label": { "en": "Diagnostic Equipment", "fa": "تجهیزات تشخیصی" },
+          "group": "capex",
+          "driver": { "mode": "direct", "values": { "1": 750000 } }
+        }
+      ]
+    },
+    {
+      "id": "grp_med_rev",
+      "label": { "en": "Clinical Services Revenue", "fa": "درآمد خدمات درمانی" },
+      "group": "revenue",
+      "children": [
+        {
+          "id": "rev_consultations",
+          "label": { "en": "Outpatient Consultations", "fa": "ویزیت و سرپایی" },
+          "group": "revenue",
+          "driver": {
+            "mode": "formula",
+            "factor_a": { "label": { "en": "Rooms", "fa": "اتاق" }, "default_value": 8 },
+            "factor_b": { "label": { "en": "Patients/Day", "fa": "بیمار روزانه" }, "default_value": 16 },
+            "factor_c": { "label": { "en": "Days/Yr", "fa": "روز کاری" }, "default_value": 280 },
+            "multiplier": 28
+          }
+        }
+      ]
+    }
+  ]
+}

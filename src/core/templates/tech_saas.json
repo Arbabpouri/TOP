@@ -1,0 +1,192 @@
+{
+  "schema_version": 1,
+  "id": "tech_saas",
+  "name": {
+    "en": "IT, SaaS & Tech Startup",
+    "fa": "فناوری، نرم‌افزار ابری و استارتاپ"
+  },
+  "description": {
+    "en": "B2B subscription software platform with engineering R&D, cloud hosting, CAC, and zero physical inventory.",
+    "fa": "پلتفرم نرم‌افزار اشتراکی (SaaS) شامل توسعه محصول، زیرساخت ابری و بازاریابی بدون موجودی انبار."
+  },
+  "sector": "tech_saas",
+  "is_builtin": true,
+  "defaults": {
+    "horizon": {
+      "construction_periods": 1,
+      "production_periods": 7,
+      "start_year": 2026,
+      "calendar": "gregorian",
+      "capacity_utilization": [0.4, 0.65, 0.85, 1.0, 1.0, 1.0, 1.0]
+    },
+    "currency": {
+      "reference_currency": "USD",
+      "price_basis": "current",
+      "default_escalation_rate": 0.03
+    },
+    "capex": [
+      {
+        "id": "capex_platform_rnd",
+        "label": { "en": "Core Platform R&D Capitalization", "fa": "توسعه هسته نرم‌افزار" },
+        "category": "intangibles",
+        "currency": "USD",
+        "driver": { "mode": "direct", "values": { "1": 320000 } },
+        "depreciation_method": "straight_line",
+        "useful_life": 5
+      },
+      {
+        "id": "capex_workstations",
+        "label": { "en": "Engineering Hardware & Office", "fa": "تجهیزات سخت‌افزاری و دفتر" },
+        "category": "machinery_equipment",
+        "currency": "USD",
+        "driver": {
+          "mode": "unit",
+          "unit_label": { "en": "seats", "fa": "ایستگاه کاری" },
+          "unit_price": 3200,
+          "quantities": { "1": 25 }
+        },
+        "depreciation_method": "ddb_to_sl",
+        "useful_life": 4
+      }
+    ],
+    "revenues": [
+      {
+        "id": "rev_saas_mrr",
+        "label": { "en": "SaaS Subscription Revenue", "fa": "درآمد اشتراک نرم‌افزار" },
+        "currency": "USD",
+        "driver": {
+          "mode": "formula",
+          "factor_a": { "label": { "en": "Active Accounts", "fa": "مشتریان فعال" }, "default_value": 180 },
+          "factor_b": { "label": { "en": "ARPU ($/month)", "fa": "درآمد ماهانه هر مشتری" }, "default_value": 450 },
+          "factor_c": { "label": { "en": "Billing Months", "fa": "ماه در سال" }, "default_value": 12 },
+          "multiplier": 0.92,
+          "multiplier_label": { "en": "Net Retention Factor", "fa": "ضریب ماندگاری خالص" }
+        },
+        "capacity_linked": true
+      },
+      {
+        "id": "rev_enterprise_setup",
+        "label": { "en": "Enterprise Onboarding & API", "fa": "استقرار سازمانی و API" },
+        "currency": "USD",
+        "driver": {
+          "mode": "percent",
+          "base_ref": "rev_saas_mrr",
+          "ratio": 0.12
+        },
+        "capacity_linked": false
+      }
+    ],
+    "opex": [
+      {
+        "id": "opex_engineering",
+        "label": { "en": "Engineering & Product Team", "fa": "تیم فنی و محصول" },
+        "category": "labor",
+        "currency": "USD",
+        "driver": {
+          "mode": "formula",
+          "factor_a": { "label": { "en": "Engineers", "fa": "تعداد برنامه‌نویس" }, "default_value": 10 },
+          "factor_b": { "label": { "en": "Months", "fa": "ماه" }, "default_value": 12 },
+          "factor_c": { "label": { "en": "Loaded Cost Factor", "fa": "ضریب سربار حقوق" }, "default_value": 1.15 },
+          "multiplier": 2500
+        },
+        "variable_share": 0.2
+      },
+      {
+        "id": "opex_cloud_hosting",
+        "label": { "en": "Cloud Infrastructure & AI APIs", "fa": "زیرساخت ابری و سرور" },
+        "category": "utilities",
+        "currency": "USD",
+        "driver": {
+          "mode": "percent",
+          "base_ref": "rev_saas_mrr",
+          "ratio": 0.14
+        },
+        "variable_share": 0.85
+      },
+      {
+        "id": "opex_sales_marketing",
+        "label": { "en": "Growth, Sales & CAC", "fa": "فروش، بازاریابی و جذب مشتری" },
+        "category": "marketing",
+        "currency": "USD",
+        "driver": {
+          "mode": "percent",
+          "base_ref": "rev_saas_mrr",
+          "ratio": 0.22
+        },
+        "variable_share": 0.8
+      }
+    ],
+    "working_capital": {
+      "recover_at_horizon_end": true,
+      "items": []
+    },
+    "financing": {
+      "equity": {
+        "contributions_by_period": { "1": 550000 },
+        "initial_cash": 150000
+      },
+      "loans": []
+    },
+    "tax": {
+      "corporate_tax_rate": 0.2,
+      "tax_holiday_periods": 2,
+      "loss_carry_forward_periods": 5
+    },
+    "discounting": {
+      "discount_rate_total_inv": 0.18,
+      "discount_rate_equity": 0.22,
+      "economic_discount_rate": 0.12
+    }
+  },
+  "tree": [
+    {
+      "id": "grp_tech_capex",
+      "label": { "en": "Product & Tech CapEx", "fa": "سرمایه‌گذاری فناوری" },
+      "group": "capex",
+      "children": [
+        {
+          "id": "capex_platform_rnd",
+          "label": { "en": "Core Platform R&D", "fa": "توسعه هسته نرم‌افزار" },
+          "group": "capex",
+          "driver": { "mode": "direct", "values": { "1": 320000 } }
+        },
+        {
+          "id": "capex_workstations",
+          "label": { "en": "Engineering Hardware", "fa": "تجهیزات سخت‌افزاری" },
+          "group": "capex",
+          "driver": {
+            "mode": "unit",
+            "unit_label": { "en": "seats", "fa": "ایستگاه کاری" },
+            "unit_price": 3200,
+            "quantities": { "1": 25 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "grp_tech_rev",
+      "label": { "en": "Recurring Revenue", "fa": "درآمدهای اشتراکی" },
+      "group": "revenue",
+      "children": [
+        {
+          "id": "rev_saas_mrr",
+          "label": { "en": "SaaS Subscription", "fa": "اشتراک نرم‌افزار" },
+          "group": "revenue",
+          "driver": {
+            "mode": "formula",
+            "factor_a": { "label": { "en": "Accounts", "fa": "مشتریان" }, "default_value": 180 },
+            "factor_b": { "label": { "en": "ARPU", "fa": "درآمد ماهانه" }, "default_value": 450 },
+            "factor_c": { "label": { "en": "Months", "fa": "ماه" }, "default_value": 12 },
+            "multiplier": 0.92
+          }
+        },
+        {
+          "id": "rev_enterprise_setup",
+          "label": { "en": "Enterprise Onboarding", "fa": "استقرار سازمانی" },
+          "group": "revenue",
+          "driver": { "mode": "percent", "base_ref": "rev_saas_mrr", "ratio": 0.12 }
+        }
+      ]
+    }
+  ]
+}

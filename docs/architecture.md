@@ -35,7 +35,12 @@ See repository `README.md` and `.agents/AGENT_INDEX.md`. Source lives in `src/` 
 - `src/ui/components/`: pure view components (`TopBar`, `ModeSwitcher`, `NavTree`, `StatusBar`) reading from `AppState` and `I18nManager` without hard-coded strings or colors.
 - `src/i18n/`: `I18nManager` with EN/FA catalogs (`en.json`, `fa.json`), English fallback, Persian/Arabic digit normalization (`normalize_digits`, `parse_localized_number`), display formatting (`format_number`, `to_persian_digits`), and Jalali calendar helpers via `jdatetime`.
 
+### Phase 2 headless domain, templates & storage (`src/core/`)
+- `src/core/domain/`: Pydantic v2 strict models (`Horizon`, `CurrencyConfig`, 4-mode `DriverSpec`, `TreeNode`, `CapExItem`, `OpExItem`, `RevenueItem`, `WorkingCapitalConfig`, `FinancingConfig`/`LoanFacility`, `TaxConfig`, `DiscountingConfig`, `ScenarioConfig`, `Project` supporting `new` and `expansion` modes, and `CalculationResults`).
+- `src/core/templates/`: JSON schema (`schema.json`), 8 built-in bilingual sector templates, and `TemplateRegistry` with custom template creation (`TemplateDefinition.from_project`) and project instantiation.
+- `src/core/storage/`: `ProjectRepository` interface (`base.py`), portable `.cmf.json` / `.cmftemplate.json` serializer with `schema_version` migration hooks (`serializer.py`), `MemoryRepository`, `SQLiteRepository`, lazy-`js` `IndexedDBRepository`, and `get_repository()` factory.
+
 ## Dependency policy
 Pyodide-safe runtime dependencies only (see `.agents/rules/01_architecture_and_wasm.md`). Approved: `flet`, `pydantic`, `openpyxl`, `fpdf2`, `jdatetime`.
 
-_Updated through Phase 1._
+_Updated through Phase 2._

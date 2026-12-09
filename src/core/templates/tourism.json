@@ -1,0 +1,217 @@
+{
+  "schema_version": 1,
+  "id": "tourism",
+  "name": {
+    "en": "Tourism, Eco-Lodge & Hospitality",
+    "fa": "گردشگری، اقامتگاه بوم‌گردی و هتلداری"
+  },
+  "description": {
+    "en": "Boutique hotel & eco-lodge project driven by room occupancy, ADR, F&B, and seasonal hospitality staff.",
+    "fa": "پروژه هتل و اقامتگاه گردشگری شامل ظرفیت اتاق‌ها، ضریب اشغال، رستوران و خدمات گردشگری."
+  },
+  "sector": "tourism",
+  "is_builtin": true,
+  "defaults": {
+    "horizon": {
+      "construction_periods": 2,
+      "production_periods": 12,
+      "start_year": 2026,
+      "calendar": "jalali",
+      "capacity_utilization": [0.55, 0.7, 0.8, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85]
+    },
+    "currency": {
+      "reference_currency": "USD",
+      "price_basis": "constant",
+      "default_escalation_rate": 0.03
+    },
+    "capex": [
+      {
+        "id": "capex_resort_land",
+        "label": { "en": "Tourism Site Land", "fa": "زمین سایت گردشگری" },
+        "category": "land",
+        "currency": "USD",
+        "driver": { "mode": "direct", "values": { "1": 350000 } },
+        "depreciation_method": "none",
+        "useful_life": 1
+      },
+      {
+        "id": "capex_hotel_rooms",
+        "label": { "en": "Guest Rooms & Resort Buildings", "fa": "ساختمان هتل و اتاق‌ها" },
+        "category": "civil_works",
+        "currency": "USD",
+        "driver": {
+          "mode": "unit",
+          "unit_label": { "en": "rooms", "fa": "اتاق" },
+          "unit_price": 32000,
+          "quantities": { "1": 20, "2": 20 }
+        },
+        "depreciation_method": "straight_line",
+        "useful_life": 25,
+        "salvage_value_pct": 0.1
+      },
+      {
+        "id": "capex_ffe",
+        "label": { "en": "Furniture, Fixtures & Kitchen (FF&E)", "fa": "تجهیزات اتاق و آشپزخانه" },
+        "category": "machinery_equipment",
+        "currency": "USD",
+        "driver": { "mode": "percent", "base_ref": "capex_hotel_rooms", "ratio": 0.2 },
+        "depreciation_method": "straight_line",
+        "useful_life": 8,
+        "replacement_cycle": 8
+      }
+    ],
+    "revenues": [
+      {
+        "id": "rev_rooms",
+        "label": { "en": "Room Nights Revenue", "fa": "درآمد اقامت و فروش اتاق" },
+        "currency": "USD",
+        "driver": {
+          "mode": "formula",
+          "factor_a": { "label": { "en": "Rooms", "fa": "تعداد اتاق" }, "default_value": 40 },
+          "factor_b": { "label": { "en": "Average Daily Rate ($)", "fa": "نرخ متوسط شبانه" }, "default_value": 110 },
+          "factor_c": { "label": { "en": "Days/Year", "fa": "روز در سال" }, "default_value": 365 },
+          "multiplier": 0.72,
+          "multiplier_label": { "en": "Full-Capacity Occupancy", "fa": "ضریب اشغال ظرفیت کامل" }
+        },
+        "capacity_linked": true
+      },
+      {
+        "id": "rev_fb_tours",
+        "label": { "en": "Food, Beverage & Excursions", "fa": "رستوران، کافی‌شاپ و تور" },
+        "currency": "USD",
+        "driver": { "mode": "percent", "base_ref": "rev_rooms", "ratio": 0.35 },
+        "capacity_linked": true
+      }
+    ],
+    "opex": [
+      {
+        "id": "opex_hospitality_staff",
+        "label": { "en": "Hospitality & Housekeeping Staff", "fa": "پرسنل هتلداری و خانه‌داری" },
+        "category": "labor",
+        "currency": "USD",
+        "driver": {
+          "mode": "formula",
+          "factor_a": { "label": { "en": "Staff Count", "fa": "تعداد پرسنل" }, "default_value": 24 },
+          "factor_b": { "label": { "en": "Months", "fa": "ماه" }, "default_value": 12 },
+          "factor_c": { "label": { "en": "Benefits Factor", "fa": "ضریب مزایا" }, "default_value": 1.1 },
+          "multiplier": 700
+        },
+        "variable_share": 0.35
+      },
+      {
+        "id": "opex_fb_supplies",
+        "label": { "en": "F&B Cost & Guest Amenities", "fa": "مواد غذایی و ملزومات مهمان" },
+        "category": "raw_materials",
+        "currency": "USD",
+        "driver": { "mode": "percent", "base_ref": "rev_fb_tours", "ratio": 0.4 },
+        "variable_share": 0.9
+      },
+      {
+        "id": "opex_ota_marketing",
+        "label": { "en": "OTA Commissions & Marketing", "fa": "کمیسیون پلتفرم‌ها و بازاریابی" },
+        "category": "marketing",
+        "currency": "USD",
+        "driver": { "mode": "percent", "base_ref": "rev_rooms", "ratio": 0.1 },
+        "variable_share": 0.85
+      }
+    ],
+    "working_capital": {
+      "recover_at_horizon_end": true,
+      "items": [
+        {
+          "id": "wc_tourism_inv",
+          "label": { "en": "F&B Supplies Inventory", "fa": "موجودی اقلام غذایی" },
+          "side": "asset",
+          "mdc": 15,
+          "base_flow": "raw_materials"
+        },
+        {
+          "id": "wc_tourism_ar",
+          "label": { "en": "Agency Receivables", "fa": "مطالبات از آژانس‌ها" },
+          "side": "asset",
+          "mdc": 15,
+          "base_flow": "sales_revenue"
+        },
+        {
+          "id": "wc_tourism_ap",
+          "label": { "en": "Vendor Payables", "fa": "بدهی به تامین‌کنندگان" },
+          "side": "liability",
+          "mdc": 20,
+          "base_flow": "operating_costs"
+        }
+      ]
+    },
+    "financing": {
+      "equity": { "contributions_by_period": { "1": 650000, "2": 500000 }, "initial_cash": 60000 },
+      "loans": [
+        {
+          "id": "loan_tourism_dev",
+          "label": { "en": "Tourism Infrastructure Loan", "fa": "تسهیلات گردشگری" },
+          "currency": "USD",
+          "principal": 800000,
+          "disbursement_by_period": { "1": 350000, "2": 450000 },
+          "interest_rate": 0.08,
+          "grace_periods": 2,
+          "repayment_periods": 8,
+          "repayment_type": "annuity",
+          "idc_mode": "capitalize"
+        }
+      ]
+    },
+    "tax": {
+      "corporate_tax_rate": 0.2,
+      "tax_holiday_periods": 3,
+      "loss_carry_forward_periods": 5
+    },
+    "discounting": {
+      "discount_rate_total_inv": 0.12,
+      "discount_rate_equity": 0.15,
+      "economic_discount_rate": 0.09
+    }
+  },
+  "tree": [
+    {
+      "id": "grp_tourism_capex",
+      "label": { "en": "Hospitality CapEx", "fa": "سرمایه‌گذاری اقامتگاه" },
+      "group": "capex",
+      "children": [
+        {
+          "id": "capex_resort_land",
+          "label": { "en": "Tourism Site Land", "fa": "زمین سایت" },
+          "group": "capex",
+          "driver": { "mode": "direct", "values": { "1": 350000 } }
+        },
+        {
+          "id": "capex_hotel_rooms",
+          "label": { "en": "Guest Rooms & Buildings", "fa": "ساختمان و اتاق‌ها" },
+          "group": "capex",
+          "driver": {
+            "mode": "unit",
+            "unit_label": { "en": "rooms", "fa": "اتاق" },
+            "unit_price": 32000,
+            "quantities": { "1": 20, "2": 20 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "grp_tourism_rev",
+      "label": { "en": "Hospitality Revenue", "fa": "درآمدهای گردشگری" },
+      "group": "revenue",
+      "children": [
+        {
+          "id": "rev_rooms",
+          "label": { "en": "Room Nights Revenue", "fa": "درآمد فروش اتاق" },
+          "group": "revenue",
+          "driver": {
+            "mode": "formula",
+            "factor_a": { "label": { "en": "Rooms", "fa": "اتاق" }, "default_value": 40 },
+            "factor_b": { "label": { "en": "ADR", "fa": "نرخ شبانه" }, "default_value": 110 },
+            "factor_c": { "label": { "en": "Days", "fa": "روز" }, "default_value": 365 },
+            "multiplier": 0.72
+          }
+        }
+      ]
+    }
+  ]
+}

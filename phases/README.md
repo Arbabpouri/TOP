@@ -8,7 +8,7 @@ Rule: implement **only** the phase the user requests; each phase = its own branc
 |---|---|---|---|---|
 | 0 | [Bootstrap & governance](phase_00_bootstrap_governance.md) | `feat/phase-00-bootstrap` | ✅ Completed | — |
 | 1 | [Flet shell, theme, i18n](phase_01_flet_shell_theme_i18n.md) | `feat/phase-01-flet-shell` | ✅ Completed | 0 |
-| 2 | [Domain, templates, storage](phase_02_domain_templates_storage.md) | `feat/phase-02-domain-storage` | ⬜ Not started | 0 |
+| 2 | [Domain, templates, storage](phase_02_domain_templates_storage.md) | `feat/phase-02-domain-storage` | ✅ Completed | 0 |
 | 3 | [UNIDO financial engine](phase_03_unido_financial_engine.md) | `feat/phase-03-unido-engine` | ⬜ Not started | 2 |
 | 4 | [Spreadsheet grid & inputs](phase_04_spreadsheet_grid_inputs.md) | `feat/phase-04-grid-inputs` | ⬜ Not started | 1, 2, 3 |
 | 5 | [Results, KPIs, schedules](phase_05_results_kpi_schedules.md) | `feat/phase-05-results` | ⬜ Not started | 3, 4 |

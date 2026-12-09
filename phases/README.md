@@ -6,7 +6,7 @@ Rule: implement **only** the phase the user requests; each phase = its own branc
 
 | Phase | Spec | Branch | Status | Depends on |
 |---|---|---|---|---|
-| 0 | [Bootstrap & governance](phase_00_bootstrap_governance.md) | `feat/phase-00-bootstrap` | ✅ Completed (pending PR merge) | — |
+| 0 | [Bootstrap & governance](phase_00_bootstrap_governance.md) | `feat/phase-00-bootstrap` | ✅ Completed | — |
 | 1 | [Flet shell, theme, i18n](phase_01_flet_shell_theme_i18n.md) | `feat/phase-01-flet-shell` | ⬜ Not started | 0 |
 | 2 | [Domain, templates, storage](phase_02_domain_templates_storage.md) | `feat/phase-02-domain-storage` | ⬜ Not started | 0 |
 | 3 | [UNIDO financial engine](phase_03_unido_financial_engine.md) | `feat/phase-03-unido-engine` | ⬜ Not started | 2 |

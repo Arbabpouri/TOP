@@ -1,0 +1,52 @@
+name: Deploy Web (GitHub Pages)
+
+# Web-only deployment for online testing. No desktop/mobile builds.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:   # manual run on any branch for online test deployments
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv python install 3.12
+      - run: uv sync
+      - name: Run tests
+        run: uv run pytest
+      - name: Build Flet web (Pyodide)
+        run: |
+          if [ -f src/main.py ]; then
+            uv run flet build web --base-url "/${GITHUB_REPOSITORY#*/}/" --route-url-strategy hash
+          else
+            echo "No app yet (Phase 0): publishing placeholder page"
+            mkdir -p build/web
+            printf '%s' '<!doctype html><meta charset="utf-8"><title>TOP</title><body style="font-family:sans-serif;text-align:center;margin-top:20vh"><h1>TOP — توجیه اقتصادی پروژه</h1><p>Coming soon / به‌زودی</p></body>' > build/web/index.html
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

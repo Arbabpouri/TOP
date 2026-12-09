@@ -56,9 +56,10 @@ def get_repository(
 
 __all__ = [
     "CURRENT_SCHEMA_VERSION",
+    "PROJECT_FILE_EXTENSION",
+    "TEMPLATE_FILE_EXTENSION",
     "IndexedDBRepository",
     "MemoryRepository",
-    "PROJECT_FILE_EXTENSION",
     "ProjectRepository",
     "ProjectSummary",
     "RepositoryKind",
@@ -67,7 +68,6 @@ __all__ = [
     "SnapshotRecord",
     "StorageError",
     "StorageErrorCode",
-    "TEMPLATE_FILE_EXTENSION",
     "deserialize_project",
     "deserialize_template",
     "get_repository",

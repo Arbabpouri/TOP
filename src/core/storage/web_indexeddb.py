@@ -83,7 +83,8 @@ async def _await_idb_request(request: Any) -> Any:
 
     def on_success(event: Any) -> None:
         if not future.done():
-            result = getattr(getattr(event, "target", None), "result", getattr(request, "result", None))
+            target = getattr(event, "target", None)
+            result = getattr(target, "result", getattr(request, "result", None))
             future.set_result(result)
 
     def on_error(event: Any) -> None:

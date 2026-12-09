@@ -66,9 +66,7 @@ class SQLiteRepository(ProjectRepository):
 
     async def list_projects(self) -> list[ProjectSummary]:
         with self._connect() as conn:
-            rows = conn.execute(
-                "SELECT payload FROM projects ORDER BY updated_at DESC"
-            ).fetchall()
+            rows = conn.execute("SELECT payload FROM projects ORDER BY updated_at DESC").fetchall()
         summaries: list[ProjectSummary] = []
         for row in rows:
             project = deserialize_project(row["payload"])

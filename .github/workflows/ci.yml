@@ -26,5 +26,21 @@ jobs:
         run: uv run ruff format --check .
       - name: Mypy (core)
         run: uv run mypy src/core
+      - name: Mypy (full src)
+        run: uv run mypy src
+      - name: Mypy (scripts)
+        run: uv run mypy scripts
       - name: Pytest
         run: uv run pytest --cov=src/core --cov-report=term-missing
+      - name: Validate PWA manifest & icons
+        run: |
+          uv run python -c "
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path('assets/manifest.json').read_text(encoding='utf-8'))
+          assert manifest['theme_color'] == '#1E3A5F'
+          assert manifest['background_color'] == '#F4F6F9'
+          for icon in manifest['icons']:
+              assert (Path('assets') / icon['src']).is_file(), icon['src']
+          print('PWA manifest and icons verified OK')
+          "

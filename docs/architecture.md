@@ -60,7 +60,13 @@ See repository `README.md` and `.agents/AGENT_INDEX.md`. Source lives in `src/` 
 - `src/core/export/svg_charts.py`: deterministic, Pyodide-safe pure-Python SVG generators (`render_spider_svg`, `render_breakeven_svg`, `render_cashflow_payback_svg`, `render_cost_breakdown_svg`) with `Vazirmatn` font support and zero Matplotlib/NumPy.
 - `src/ui/views/charts_view.py`: Flet `ChartsView` using native `flet.canvas.Canvas` vector rendering + SVG copy across 4 sub-tabs: Spider diagram & `brentq` switching-values table (`discount_rate` clamped to `ScenarioConfig` bounds in `src/core/engine/sensitivity.py`), 2D sensitivity heatmap (`NPV`/`IRR`), Break-Even / Cash Flow & Cumulative Payback / CapEx-OpEx breakdown curves, and Scenario Manager (presets + custom side-by-side comparison).
 
+### Phase 7 exports, reports & demo catalog (`src/core/export/`, `src/core/demo/`, `src/ui/`)
+- `src/core/export/excel_exporter.py`: `export_project_to_excel_bytes(...)` generating an in-memory multi-sheet `openpyxl` workbook (Summary & KPIs, Scenario comparison, Assumptions & Inputs, and all 11+1 UNIDO schedules) with `rightToLeft` worksheet mirroring for Persian and accounting/percentage/ratio Excel number formats.
+- `src/core/export/html_pdf_reporter.py`: `generate_html_report(...)` / `generate_html_report_bytes(...)` (self-contained HTML5/CSS3 print-to-PDF report with Vazirmatn, `@media print` pagination, switching values, scenario table, embedded SVG charts, and all 12 schedules) plus `generate_summary_pdf_bytes(...)` via `fpdf2`.
+- `src/core/demo/`: 3 balance-verified demo studies (`demo_industrial`, `demo_tech_saas`, `demo_agriculture`) exposed through `ProjectManagerDialog`.
+- `src/ui/utils/download.py` & `src/ui/dialogs/export_dialog.py`: client-side Pyodide Blob downloader (DOM `<a download>` with zero server) with `ft.FilePicker` fallback, wired via TopBar's Export button.
+
 ## Dependency policy
 Pyodide-safe runtime dependencies only (see `.agents/rules/01_architecture_and_wasm.md`). Approved: `flet`, `pydantic`, `openpyxl`, `fpdf2`, `jdatetime`.
 
-_Updated through Phase 6._
+_Updated through Phase 7._

@@ -13,7 +13,7 @@ Rule: implement **only** the phase the user requests; each phase = its own branc
 | 4 | [Spreadsheet grid & inputs](phase_04_spreadsheet_grid_inputs.md) | `feat/phase-04-grid-inputs` | ✅ Completed | 1, 2, 3 |
 | 5 | [Results, KPIs, schedules](phase_05_results_kpi_schedules.md) | `feat/phase-05-results` | ✅ Completed | 3, 4 |
 | 6 | [Charts, sensitivity, risk](phase_06_charts_sensitivity_risk.md) | `feat/phase-06-charts-risk` | ✅ Completed | 3, 5 |
-| 7 | [Exports & demo projects](phase_07_exports_excel_pdf_demo.md) | `feat/phase-07-exports-demo` | ⬜ Not started | 5, 6 |
+| 7 | [Exports & demo projects](phase_07_exports_excel_pdf_demo.md) | `feat/phase-07-exports-demo` | ✅ Completed | 5, 6 |
 | 8 | [PWA/WASM, CI/CD polish, v1.0.0](phase_08_pwa_wasm_cicd_polish.md) | `feat/phase-08-pwa-release` | ⬜ Not started | all |
 
 Status legend: ⬜ Not started · 🟦 In progress · ✅ Completed

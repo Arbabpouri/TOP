@@ -19,6 +19,7 @@ class TopBar:
         *,
         on_open_drawer: Callable[[Any], Any],
         on_open_projects: Callable[[Any], Any] | None = None,
+        on_open_export: Callable[[Any], Any] | None = None,
         on_undo: Callable[[Any], Any] | None = None,
         on_redo: Callable[[Any], Any] | None = None,
         on_toggle_language: Callable[[Any], Any],
@@ -29,6 +30,7 @@ class TopBar:
         self._state = state
         self._on_open_drawer = on_open_drawer
         self._on_open_projects = on_open_projects
+        self._on_open_export = on_open_export
         self._on_undo = on_undo
         self._on_redo = on_redo
         self._on_toggle_language = on_toggle_language
@@ -55,6 +57,10 @@ class TopBar:
         self._projects_btn = ft.TextButton(
             icon=ft.Icons.FOLDER_OPEN,
             on_click=self._on_open_projects,
+        )
+        self._export_btn = ft.TextButton(
+            icon=ft.Icons.DOWNLOAD_OUTLINED,
+            on_click=self._on_open_export,
         )
         self._undo_btn = ft.IconButton(icon=ft.Icons.UNDO, on_click=self._on_undo)
         self._redo_btn = ft.IconButton(icon=ft.Icons.REDO, on_click=self._on_redo)
@@ -91,6 +97,7 @@ class TopBar:
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         controls=[
                             self._projects_btn,
+                            self._export_btn,
                             self._undo_btn,
                             self._redo_btn,
                             self._digits_btn,
@@ -131,6 +138,11 @@ class TopBar:
         self._projects_btn.content = t("topbar.projects")
         self._projects_btn.tooltip = t("topbar.projects_tooltip")
         self._projects_btn.style = ft.ButtonStyle(color=tokens.topbar_text)
+
+        self._export_btn.visible = self._on_open_export is not None
+        self._export_btn.content = t("topbar.export")
+        self._export_btn.tooltip = t("topbar.export_tooltip")
+        self._export_btn.style = ft.ButtonStyle(color=tokens.topbar_text)
 
         self._undo_btn.visible = self._on_undo is not None
         self._undo_btn.disabled = not self._state.undo.can_undo

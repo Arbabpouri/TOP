@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from typing import cast
+from collections.abc import Callable
+from typing import Any, cast
 
 import flet as ft
 
+from core.demo import list_demo_projects, load_demo_project
 from core.domain import BilingualText, ProjectMode
 from core.storage import (
     PROJECT_FILE_EXTENSION,
@@ -17,6 +19,7 @@ from core.storage import (
     serialize_template,
 )
 from ui.state.app_state import AppState
+from ui.utils import download_bytes
 
 
 def open_project_manager_dialog(
@@ -24,7 +27,7 @@ def open_project_manager_dialog(
     state: AppState,
     repository: ProjectRepository,
     *,
-    on_project_activated: callable | None = None,  # type: ignore[valid-type]
+    on_project_activated: Callable[[str], Any] | None = None,
 ) -> None:
     """Open modal project manager wired to `ProjectRepository` and `TemplateRegistry`."""
     t = state.i18n.t
@@ -173,11 +176,13 @@ def open_project_manager_dialog(
 
     async def handle_export(_event: ft.Event[ft.OutlinedButton]) -> None:
         payload = serialize_project(state.project).encode("utf-8")
-        await picker.save_file(
-            dialog_title=t("dialog.pm.export"),
+        await download_bytes(
+            page,
             file_name=f"{state.project.sector_id}_{state.project.id[:8]}{PROJECT_FILE_EXTENSION}",
+            data=payload,
+            mime_type="application/json;charset=utf-8",
+            dialog_title=t("dialog.pm.export"),
             allowed_extensions=["json"],
-            src_bytes=payload,
         )
         state.notify_toast(t("dialog.pm.exported"))
 
@@ -218,11 +223,13 @@ def open_project_manager_dialog(
         try:
             await repository.save_template(tpl)
             payload = serialize_template(tpl).encode("utf-8")
-            await picker.save_file(
-                dialog_title=t("dialog.pm.save_template"),
+            await download_bytes(
+                page,
                 file_name=f"{tpl.id}{TEMPLATE_FILE_EXTENSION}",
+                data=payload,
+                mime_type="application/json;charset=utf-8",
+                dialog_title=t("dialog.pm.save_template"),
                 allowed_extensions=["json"],
-                src_bytes=payload,
             )
             state.notify_toast(t("dialog.pm.template_saved"))
             await refresh_saved_list()
@@ -233,6 +240,60 @@ def open_project_manager_dialog(
 
     def handle_close(_event: ft.Event[ft.TextButton]) -> None:
         page.pop_dialog()
+
+    demo_cards: list[ft.Control] = []
+    for demo_spec in list_demo_projects():
+
+        async def _load_demo(_e: ft.Event[ft.OutlinedButton], did: str = demo_spec.id) -> None:
+            demo_proj = load_demo_project(did)
+            try:
+                saved = await repository.save(demo_proj)
+                state.load_project(saved, mark_clean=True)
+                state.mark_saved(saved.updated_at)
+                if on_project_activated is not None:
+                    on_project_activated(saved.id)
+            except StorageError as err:
+                state.load_project(demo_proj, mark_clean=False)
+                state.set_storage_error(str(err))
+            page.pop_dialog()
+            state.notify_toast(t("dialog.pm.demo_loaded", name=demo_proj.name.get(lang)))
+
+        demo_cards.append(
+            ft.Container(
+                padding=8,
+                border_radius=6,
+                bgcolor=tokens.surface_subtle,
+                border=ft.Border.all(1, tokens.grid_border),
+                content=ft.Row(
+                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    controls=[
+                        ft.Column(
+                            spacing=2,
+                            expand=True,
+                            controls=[
+                                ft.Text(
+                                    demo_spec.title.get(lang),
+                                    size=12.5,
+                                    weight=ft.FontWeight.W_600,
+                                    color=tokens.text_primary,
+                                ),
+                                ft.Text(
+                                    demo_spec.subtitle.get(lang),
+                                    size=10.5,
+                                    color=tokens.text_secondary,
+                                ),
+                            ],
+                        ),
+                        ft.OutlinedButton(
+                            content=t("dialog.pm.load_demo"),
+                            icon=ft.Icons.ROCKET_LAUNCH_OUTLINED,
+                            on_click=_load_demo,
+                        ),
+                    ],
+                ),
+            )
+        )
 
     dialog = ft.AlertDialog(
         modal=True,
@@ -271,6 +332,14 @@ def open_project_manager_dialog(
                         on_click=handle_create,
                         style=ft.ButtonStyle(bgcolor=tokens.action_accent, color=tokens.on_primary),
                     ),
+                    ft.Divider(height=1, color=tokens.grid_border),
+                    ft.Text(
+                        t("dialog.pm.demos_section"),
+                        size=13,
+                        weight=ft.FontWeight.BOLD,
+                        color=tokens.text_primary,
+                    ),
+                    ft.Column(spacing=6, controls=demo_cards),
                     ft.Divider(height=1, color=tokens.grid_border),
                     ft.Text(
                         t("dialog.pm.saved_section"),

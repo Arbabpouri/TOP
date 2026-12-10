@@ -356,6 +356,9 @@ def test_pdf_and_html_export_persian_and_helvetica_fallback() -> None:
     assert pdf_ttf.startswith(b"%PDF")
     assert b"@font-face" in html_bytes
     assert b"window.print()" in html_bytes
+    assert b'dir="ltr" style="direction:ltr"' in html_bytes
+    assert b"<colgroup>" in html_bytes
+    assert b'class="cover-logo"' in html_bytes
 
 
 def test_release_version_consistency() -> None:

@@ -3,13 +3,23 @@
 from __future__ import annotations
 
 import asyncio
+import base64
+import io
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import openpyxl
 import pytest
 
+from core.demo import list_demo_projects, load_demo_project
 from core.domain import BilingualText, Project
+from core.engine import run_financial_engine
+from core.export import (
+    export_project_to_excel_bytes,
+    generate_html_report,
+    generate_summary_pdf_bytes,
+)
 from core.storage import (
     IndexedDBRepository,
     MemoryRepository,
@@ -325,3 +335,171 @@ def test_serializer_migration_hook(monkeypatch: pytest.MonkeyPatch) -> None:
     assert migrated["description"]["en"] == "Migrated v1->v2"
     validated = Project.model_validate(migrated)
     assert validated.schema_version == 2
+
+
+def test_excel_exporter_opens_matches_engine_values_and_supports_rtl() -> None:
+    project = load_demo_project("demo_industrial")
+    results = run_financial_engine(project, include_economic=True)
+
+    xlsx_en = export_project_to_excel_bytes(project, results, language="en")
+    wb_en = openpyxl.load_workbook(io.BytesIO(xlsx_en))
+    assert "Summary & KPIs" in wb_en.sheetnames
+    assert "Assumptions & Inputs" in wb_en.sheetnames
+    assert "1. Total Investment" in wb_en.sheetnames
+    assert "10. Balance Sheet" in wb_en.sheetnames
+    assert "11. Ratios & BEP" in wb_en.sheetnames
+    assert "12. Economic ENPV" in wb_en.sheetnames
+
+    summary_ws = wb_en["Summary & KPIs"]
+    assert summary_ws.views.sheetView[0].rightToLeft is False
+    # Locate NPV row cleanly and verify value matches engine scaled by thousands
+    npv_rows = [
+        r
+        for r in range(2, summary_ws.max_row + 1)
+        if summary_ws.cell(r, 1).value == "NPV (Total Investment)"
+    ]
+    assert npv_rows
+    assert summary_ws.cell(npv_rows[0], 2).value == pytest.approx(
+        results.kpis.npv_total_investment / 1_000.0
+    )
+
+    dcf_ws = wb_en["8. DCF Total Inv"]
+    net_cf_sched = results.schedules["dcf_total_investment"]
+    net_cf_row_engine = next(r for r in net_cf_sched.rows if r.key == "net_cash_flow")
+    ws_row = next(
+        r
+        for r in range(2, dcf_ws.max_row + 1)
+        if str(dcf_ws.cell(r, 1).value).strip() == net_cf_row_engine.label.en
+    )
+    assert dcf_ws.cell(ws_row, 2).value == pytest.approx(net_cf_row_engine.values[0] / 1_000.0)
+
+    xlsx_fa = export_project_to_excel_bytes(
+        project,
+        results,
+        language="fa",
+        calendar="jalali",
+        persian_digits=True,
+    )
+    wb_fa = openpyxl.load_workbook(io.BytesIO(xlsx_fa))
+    assert "خلاصه و شاخص‌ها" in wb_fa.sheetnames  # noqa: RUF001
+    for sheet_name in wb_fa.sheetnames:
+        assert wb_fa[sheet_name].views.sheetView[0].rightToLeft is True
+
+
+def test_html_and_pdf_reports_contain_key_sections_and_svgs() -> None:
+    project = load_demo_project("demo_tech_saas")
+    results = run_financial_engine(project, include_economic=True)
+
+    html_en = generate_html_report(project, results, language="en")
+    assert html_en.startswith("<!DOCTYPE html>")
+    assert 'dir="ltr"' in html_en
+    assert "@media print" in html_en
+    assert "<svg" in html_en
+    assert "Vazirmatn" in html_en
+    assert "Switching Values" in html_en
+    assert "Balance Sheet" in html_en
+
+    html_fa = generate_html_report(
+        project,
+        results,
+        language="fa",
+        calendar="jalali",
+        persian_digits=True,
+    )
+    assert 'dir="rtl"' in html_fa
+    assert "<svg" in html_fa
+    assert project.name.fa in html_fa
+
+    pdf_bytes = generate_summary_pdf_bytes(project, results, language="en")
+    assert pdf_bytes.startswith(b"%PDF")
+    assert len(pdf_bytes) > 1_000
+
+
+def test_verified_demo_projects_balance_and_match_kpis() -> None:
+    specs = list_demo_projects()
+    assert [s.id for s in specs] == ["demo_industrial", "demo_tech_saas", "demo_agriculture"]
+
+    for spec in specs:
+        proj = load_demo_project(spec.id)
+        res = run_financial_engine(proj, include_economic=True)
+        assert res.balance_verified is True
+        assert res.max_balance_variance < 1e-6
+        assert res.warnings == []
+        assert res.kpis.npv_total_investment > 0
+        assert res.kpis.irr_total_investment.converged is True
+        assert res.kpis.irr_total_investment.value is not None
+        assert res.kpis.irr_total_investment.value > proj.discounting.discount_rate_total_inv
+        assert res.kpis.min_dscr is not None and res.kpis.min_dscr > 1.5
+        assert (
+            res.kpis.break_even_utilization_avg is not None
+            and 0.1 < res.kpis.break_even_utilization_avg < 0.75
+        )
+
+
+def test_pyodide_blob_download_helper() -> None:
+    from ui.utils import trigger_browser_blob_download
+
+    clicked: list[str] = []
+
+    class _Anchor:
+        def __init__(self) -> None:
+            self.href = ""
+            self.download = ""
+            self.style = type("S", (), {"display": ""})()
+
+        def click(self) -> None:
+            clicked.append(f"{self.download}:{self.href}")
+
+    class _FakeDoc:
+        def __init__(self) -> None:
+            self.appended: list[Any] = []
+            self.body = self
+
+        def createElement(self, _tag: str) -> _Anchor:
+            return _Anchor()
+
+        def appendChild(self, el: Any) -> None:
+            self.appended.append(el)
+
+        def removeChild(self, _el: Any) -> None:
+            pass
+
+    class _FakeJS:
+        document = _FakeDoc()
+
+        class URL:
+            @staticmethod
+            def createObjectURL(_blob: Any) -> str:
+                return "blob:top-test-1"
+
+            @staticmethod
+            def revokeObjectURL(_url: str) -> None:
+                pass
+
+        class Blob:
+            @staticmethod
+            def new(parts: Any, _opts: Any) -> tuple[Any, ...]:
+                return tuple(parts)
+
+        class Object:
+            @staticmethod
+            def fromEntries(pairs: Any) -> dict[Any, Any]:
+                return dict(pairs)
+
+        class Uint8Array:
+            @staticmethod
+            def new(size: int) -> bytearray:
+                return bytearray(size)
+
+        @staticmethod
+        def atob(s: str) -> str:
+            return base64.b64decode(s).decode("latin1")
+
+    ok = trigger_browser_blob_download(
+        "test.xlsx",
+        b"PK\x03\x04",
+        "application/octet-stream",
+        js_module=_FakeJS,
+    )
+    assert ok is True
+    assert clicked == ["test.xlsx:blob:top-test-1"]

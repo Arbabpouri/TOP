@@ -62,17 +62,32 @@ _ORDERED_SCHEDULE_IDS: tuple[str, ...] = (
 )
 _BUNDLED_FONT = Path(__file__).with_name("Vazirmatn-Regular.ttf")
 _ASSETS_FONT = Path(__file__).resolve().parents[3] / "assets" / "fonts" / "Vazirmatn-Regular.ttf"
+_BUNDLED_LOGO_DIR = Path(__file__).with_name("_brand")
 _ASSETS_LOGO_DIR = Path(__file__).resolve().parents[3] / "assets" / "logo"
+_VAR_LABELS_FA: dict[str, str] = {
+    "price": "قیمت فروش",
+    "volume": "حجم فروش",
+    "capex": "سرمایه‌گذاری (CapEx)",
+    "opex": "هزینه‌های عملیاتی",
+    "discount_rate": "نرخ تنزیل",
+}
+_SCEN_FALLBACK_FA: dict[str, str] = {
+    "base": "پایه",
+    "optimistic": "خوش‌بینانه",
+    "pessimistic": "بدبینانه",
+    "high_inflation": "تورم بالا",
+}
 
 
 @lru_cache(maxsize=4)
 def _embedded_logo_data_uri(filename: str) -> str:
     """Return an inline base64 PNG data URI for a brand logo asset if available."""
-    logo_path = _ASSETS_LOGO_DIR / filename
-    if not logo_path.is_file():
-        return ""
-    b64 = base64.b64encode(logo_path.read_bytes()).decode("ascii")
-    return f"data:image/png;base64,{b64}"
+    for directory in (_BUNDLED_LOGO_DIR, _ASSETS_LOGO_DIR):
+        logo_path = directory / filename
+        if logo_path.is_file():
+            b64 = base64.b64encode(logo_path.read_bytes()).decode("ascii")
+            return f"data:image/png;base64,{b64}"
+    return ""
 
 
 def _resolve_font_path() -> Path | None:
@@ -190,11 +205,21 @@ def _render_schedule_html(
 
     th_first = f'<th class="lbl">{item_col}</th>'
     th_last = f"<th>{tot_col}</th>"
+    n_data_cols = len(schedule.period_headers) + 1
+    lbl_pct = 24.0 if n_data_cols <= 14 else (20.0 if n_data_cols <= 20 else 18.0)
+    col_pct = (100.0 - lbl_pct) / max(1, n_data_cols)
+    density_cls = "sched-lg" if n_data_cols >= 16 else ("sched-md" if n_data_cols >= 10 else "")
+    colgroup = (
+        f'<colgroup><col style="width:{lbl_pct:.2f}%"/>'
+        + "".join(f'<col style="width:{col_pct:.2f}%"/>' for _ in range(n_data_cols))
+        + "</colgroup>"
+    )
     return (
         f'<section class="schedule-block">'
         f"<h3>{escape(schedule.title.get(language))}</h3>"
         f'<div class="table-wrap">'
-        f"<table><thead><tr>{th_first}{th_cells}{th_last}</tr></thead>"
+        f'<table class="sched-table {density_cls}">{colgroup}'
+        f"<thead><tr>{th_first}{th_cells}{th_last}</tr></thead>"
         f"<tbody>{''.join(body_rows)}</tbody></table>"
         f"</div></section>"
     )
@@ -410,12 +435,16 @@ def generate_html_report(
             if sw.converged and sw.delta is not None
             else ("بدون ریشه" if is_fa else "No root")
         )
-        sw_rows.append(f"<tr><td>{escape(var)}</td><td>{escape(delta_txt)}</td></tr>")
+        var_lbl = _VAR_LABELS_FA.get(var, var) if is_fa else var.replace("_", " ").title()
+        sw_rows.append(
+            f'<tr><td class="lbl">{escape(var_lbl)}</td><td>{escape(delta_txt)}</td></tr>'
+        )
 
     scen_results = run_scenarios(project)
     scen_names = {s.id: s.name.get(language) for s in project.scenarios}
     scen_rows_html = "".join(
-        f"<tr><td>{escape(scen_names.get(sid, sid))}</td>"
+        f'<tr><td class="lbl">'
+        f"{escape(_SCEN_FALLBACK_FA.get(sid, sid) if is_fa and scen_names.get(sid, sid) == sid else scen_names.get(sid, sid))}</td>"  # noqa: E501
         f"<td>{escape(_fmt_num(sr.kpis.npv_total_investment / divisor, persian_digits=persian_digits))}</td>"  # noqa: E501
         f"<td>{escape(_pct_out(sr.kpis.irr_total_investment.value, sr.kpis.irr_total_investment.converged))}</td>"  # noqa: E501
         f"<td>{escape(_pct_out(sr.kpis.irr_equity.value, sr.kpis.irr_equity.converged))}</td></tr>"
@@ -458,6 +487,10 @@ def generate_html_report(
         f"{project.horizon.construction_periods}C+{project.horizon.production_periods}P · "
         f"{res.price_basis}"
     )
+    var_col_lbl = "متغیر" if is_fa else "Variable"
+    thresh_col_lbl = "نقطه آستانه (NPV=0)" if is_fa else "Switching Value (NPV=0 Δ)"
+    scen_col_lbl = "سناریو" if is_fa else "Scenario"
+    eq_irr_col_lbl = "IRR سهامداران" if is_fa else "Equity IRR"
     logo_file = "top_wordmark_light.png" if is_fa else "top_mark.png"
     logo_uri = _embedded_logo_data_uri(logo_file)
     logo_height = "74px" if is_fa else "52px"
@@ -475,16 +508,16 @@ def generate_html_report(
 <title>{escape(title)} — UNIDO COMFAR III Report</title>
 <style>
   {_embedded_font_face_css()}
-  @page {{ size: A4 landscape; margin: 12mm; }}
+  @page {{ size: A4 landscape; margin: 10mm; }}
   * {{ box-sizing: border-box; }}
   body {{
     font-family: 'Vazirmatn', system-ui, -apple-system, 'Segoe UI', sans-serif;
-    margin: 0; padding: 24px; color: #0F172A; background: #F8FAFC;
+    margin: 0; padding: 20px; color: #0F172A; background: #F8FAFC;
     font-variant-numeric: tabular-nums; line-height: 1.45;
   }}
   .container {{
-    max-width: 1200px; margin: 0 auto; background: #FFFFFF;
-    padding: 28px; border-radius: 10px; border: 1px solid #CBD5E1;
+    width: 100%; max-width: 1180px; margin: 0 auto; background: #FFFFFF;
+    padding: 24px; border-radius: 10px; border: 1px solid #CBD5E1;
   }}
   .cover-header {{
     display: flex; justify-content: space-between; align-items: center; gap: 16px;
@@ -496,10 +529,10 @@ def generate_html_report(
   .cover-logo {{ width: auto; object-fit: contain; flex-shrink: 0; }}
   h1 {{ margin: 0; font-size: 22px; color: #1E3A5F; }}
   h2 {{
-    margin: 22px 0 10px; font-size: 16px; color: #1E3A5F;
+    margin: 18px 0 10px; font-size: 15.5px; color: #1E3A5F;
     border-bottom: 1px solid #E2E8F0; padding-bottom: 4px;
   }}
-  h3 {{ margin: 16px 0 8px; font-size: 14px; color: #0F172A; }}
+  h3 {{ margin: 12px 0 6px; font-size: 13.5px; color: #0F172A; }}
   .subtitle {{ margin: 4px 0 0; color: #475569; font-size: 13px; }}
   .meta-line {{ font-size: 12px; color: #475569; margin-bottom: 14px; }}
   .print-btn {{
@@ -507,34 +540,65 @@ def generate_html_report(
     border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;
   }}
   .kpi-grid {{
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 10px; margin-bottom: 20px;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 10px; margin-bottom: 18px;
+  }}
+  @media screen and (max-width: 760px) {{
+    .kpi-grid {{ grid-template-columns: repeat(2, 1fr); }}
   }}
   .kpi-card {{
     background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 8px; padding: 10px 12px;
   }}
   .kpi-lbl {{ font-size: 11px; color: #475569; }}
   .kpi-val {{ font-size: 16px; font-weight: 700; color: #1E3A5F; margin-top: 4px; }}
-  .chart-grid {{ display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 16px; }}
+  .chart-grid {{ display: grid; grid-template-columns: 1fr; gap: 14px; margin-bottom: 16px; }}
   .chart-card {{
     border: 1px solid #E2E8F0; border-radius: 8px; padding: 10px;
-    background: #FFFFFF; overflow-x: auto;
+    background: #FFFFFF; break-inside: avoid; page-break-inside: avoid;
   }}
-  .risk-grid {{ display: grid; grid-template-columns: 1fr 2fr; gap: 16px; margin-bottom: 20px; }}
-  .table-wrap {{ overflow-x: auto; margin-bottom: 12px; }}
-  table {{ width: 100%; border-collapse: collapse; font-size: 11.5px; }}
-  th, td {{ border: 1px solid #CBD5E1; padding: 5px 8px; text-align: end; white-space: nowrap; }}
+  .chart-card svg {{
+    width: 100%; max-width: 800px; height: auto; display: block; margin: 0 auto; direction: ltr;
+  }}
+  .risk-grid {{ display: grid; grid-template-columns: 1fr 2fr; gap: 16px; margin-bottom: 18px; }}
+  .table-wrap {{ overflow-x: auto; margin-bottom: 10px; }}
+  table {{ width: 100%; border-collapse: collapse; font-size: 11px; }}
+  table.sched-table {{ table-layout: fixed; width: 100%; font-size: 10.5px; }}
+  table.sched-table.sched-md {{ font-size: 9.5px; }}
+  table.sched-table.sched-lg {{ font-size: 8.4px; }}
+  th, td {{
+    border: 1px solid #CBD5E1; padding: 4px 5px; text-align: end; white-space: nowrap;
+  }}
+  table.sched-table th, table.sched-table td {{
+    padding: 4px 3px; overflow: hidden; text-overflow: ellipsis;
+  }}
   th {{ background: #1E3A5F; color: #FFFFFF; font-weight: 600; }}
-  th.lbl, td.lbl {{ text-align: start; font-weight: 500; }}
+  th.lbl, td.lbl {{
+    text-align: start; font-weight: 500; white-space: normal; word-break: break-word;
+    line-height: 1.3;
+  }}
   tr.total-row td {{ background: #EEF3F8; font-weight: 700; }}
   tr.section-row td {{ background: #E8EEF5; font-weight: 700; }}
   td.neg {{ color: #C62828; }}
+  html[dir="rtl"] td:not(.lbl) {{ direction: ltr; text-align: left; unicode-bidi: embed; }}
   .page-break {{ page-break-before: always; break-before: page; }}
-  .schedule-block {{ page-break-inside: avoid; break-inside: avoid; margin-bottom: 16px; }}
+  .schedule-block {{ page-break-inside: avoid; break-inside: avoid; margin-bottom: 14px; }}
   @media print {{
-    body {{ background: #FFFFFF; padding: 0; }}
-    .container {{ border: none; padding: 0; max-width: none; }}
+    body {{
+      background: #FFFFFF; padding: 0; margin: 0;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }}
+    .container {{ border: none; padding: 0; max-width: none; width: 100%; }}
     .no-print {{ display: none !important; }}
+    .table-wrap {{ overflow: visible !important; }}
+    .chart-grid {{ grid-template-columns: 1fr 1fr; gap: 8px; }}
+    .chart-card {{ padding: 6px; }}
+    .chart-card svg {{ max-height: 78mm; width: 100%; height: auto; }}
+    table.sched-table {{ font-size: 8.8px; }}
+    table.sched-table.sched-md {{ font-size: 7.9px; }}
+    table.sched-table.sched-lg {{ font-size: 6.9px; }}
+    table.sched-table th, table.sched-table td {{ padding: 3px 2px; }}
+    h2 {{ margin: 10px 0 6px; font-size: 13.5px; }}
+    h3 {{ margin: 8px 0 4px; font-size: 11.5px; }}
   }}
 </style>
 </head>
@@ -557,15 +621,20 @@ def generate_html_report(
   <div class="risk-grid">
     <div class="table-wrap">
       <table>
-        <thead><tr><th class="lbl">Variable</th><th>NPV=0 Δ</th></tr></thead>
+        <thead>
+          <tr>
+            <th class="lbl">{escape(var_col_lbl)}</th>
+            <th>{escape(thresh_col_lbl)}</th>
+          </tr>
+        </thead>
         <tbody>{"".join(sw_rows)}</tbody>
       </table>
     </div>
     <div class="table-wrap">
       <table>
         <thead>
-          <tr><th class="lbl">Scenario</th><th>NPV ({escape(ccy)})</th>
-          <th>IRR</th><th>Equity IRR</th></tr>
+          <tr><th class="lbl">{escape(scen_col_lbl)}</th><th>NPV ({escape(ccy)})</th>
+          <th>IRR</th><th>{escape(eq_irr_col_lbl)}</th></tr>
         </thead>
         <tbody>{scen_rows_html}</tbody>
       </table>

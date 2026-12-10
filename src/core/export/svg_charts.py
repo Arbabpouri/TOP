@@ -79,6 +79,17 @@ def _fmt_pct(fraction: float, *, persian_digits: bool = False) -> str:
     return to_persian_digits(text) if persian_digits else text
 
 
+def _truncate_label(label: str, limit: int = 34) -> str:
+    """Trim long labels cleanly on a word boundary when possible."""
+    clean = " ".join(label.split())
+    if len(clean) <= limit:
+        return clean
+    clipped = clean[: limit - 1]
+    if " " in clipped:
+        clipped = clipped.rsplit(" ", 1)[0]
+    return f"{clipped}…"
+
+
 def _safe_bounds(values: Sequence[float], *, include_zero: bool = True) -> tuple[float, float]:
     finite = [v for v in values if math.isfinite(v)]
     if not finite:
@@ -97,10 +108,14 @@ def _safe_bounds(values: Sequence[float], *, include_zero: bool = True) -> tuple
 
 def _svg_open(width: int, height: int, theme: SVGTheme, *, title: str) -> list[str]:
     safe_title = escape(title)
+    # Force LTR SVG coordinate geometry while letting individual text runs shape via plaintext
+    # so HTML `dir="rtl"` containers never flip `x`/`text-anchor` or collide labels with swatches.
     return [
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
-        f'width="{width}" height="{height}" role="img" aria-label="{safe_title}">',
-        "<style>text { font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif; }</style>",
+        f'<svg xmlns="http://www.w3.org/2000/svg" dir="ltr" style="direction:ltr" '
+        f'viewBox="0 0 {width} {height}" width="{width}" height="{height}" '
+        f'role="img" aria-label="{safe_title}">',
+        "<style>text { font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif; "
+        "direction: ltr; unicode-bidi: plaintext; }</style>",
         f'<rect x="0" y="0" width="{width}" height="{height}" rx="8" fill="{theme.background}"/>',
     ]
 
@@ -115,14 +130,14 @@ def render_spider_svg(
     persian_digits: bool = False,
     rtl: bool = False,
     percent_y: bool = False,
-    width: int = 760,
-    height: int = 380,
+    width: int = 800,
+    height: int = 390,
 ) -> str:
     """Generate a deterministic SVG Spider diagram across parameter perturbations."""
     pal = theme or SVGTheme()
     lines = _svg_open(width, height, pal, title=title)
 
-    pad_l, pad_r, pad_t, pad_b = 76, 180, 52, 56
+    pad_l, pad_r, pad_t, pad_b = 88, 215, 56, 58
     plot_w = width - pad_l - pad_r
     plot_h = height - pad_t - pad_b
 
@@ -140,11 +155,10 @@ def render_spider_svg(
     def _sy(v: float) -> float:
         return pad_t + (1.0 - (v - y_min) / (y_max - y_min)) * plot_h
 
-    # Title
-    title_x = width - pad_r if rtl else pad_l
-    title_anchor = "end" if rtl else "start"
+    # Title centered cleanly above the plot box (never collides with right legend).
+    _ = rtl
     lines.append(
-        f'<text x="{title_x:.1f}" y="30" text-anchor="{title_anchor}" '
+        f'<text x="{pad_l + plot_w / 2:.1f}" y="28" text-anchor="middle" '
         f'font-size="15" font-weight="700" fill="{pal.text_primary}">{escape(title)}</text>'
     )
 
@@ -212,16 +226,17 @@ def render_spider_svg(
         for x, y in pts:
             lines.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.4" fill="{color}"/>')
 
-        # Legend entry on right column
+        # Legend entry inside dedicated 215 px right column
         ly = pad_t + 16 + idx * 24
-        lx = pad_l + plot_w + 16
+        lx = pad_l + plot_w + 18
         lines.append(
             f'<line x1="{lx}" y1="{ly}" x2="{lx + 18}" y2="{ly}" '
             f'stroke="{color}" stroke-width="3"/>'
         )
         lines.append(
-            f'<text x="{lx + 24}" y="{ly + 4}" font-size="11.5" fill="{pal.text_primary}">'
-            f"{escape(series.label)}</text>"
+            f'<text x="{lx + 24}" y="{ly + 4}" text-anchor="start" '
+            f'font-size="11.5" fill="{pal.text_primary}">'
+            f"{escape(_truncate_label(series.label, 24))}</text>"
         )
 
     # Axis labels
@@ -238,6 +253,31 @@ def render_spider_svg(
     return "\n".join(lines)
 
 
+def _append_horizontal_legend(
+    lines: list[str],
+    items: Sequence[tuple[str, str]],
+    *,
+    center_x: float,
+    y: float,
+    text_color: str,
+    spacing: float = 178.0,
+) -> None:
+    """Render a centered horizontal legend row cleanly separated from chart titles."""
+    n = len(items)
+    if n == 0:
+        return
+    start_x = center_x - (n * spacing) / 2.0 + 18.0
+    for idx, (lbl, color) in enumerate(items):
+        rx = start_x + idx * spacing
+        lines.append(
+            f'<rect x="{rx:.1f}" y="{y - 10:.1f}" width="12" height="12" rx="2" fill="{color}"/>'
+        )
+        lines.append(
+            f'<text x="{rx + 18:.1f}" y="{y:.1f}" text-anchor="start" '
+            f'font-size="11" fill="{text_color}">{escape(lbl)}</text>'
+        )
+
+
 def render_breakeven_svg(
     fixed_cost: float,
     variable_cost_full: float,
@@ -252,13 +292,13 @@ def render_breakeven_svg(
     fixed_cost_label: str = "Fixed Cost",
     theme: SVGTheme | None = None,
     persian_digits: bool = False,
-    width: int = 720,
-    height: int = 340,
+    width: int = 760,
+    height: int = 360,
 ) -> str:
     """Generate a deterministic Break-Even SVG chart from 0% to 120% capacity."""
     pal = theme or SVGTheme()
     lines = _svg_open(width, height, pal, title=title)
-    pad_l, pad_r, pad_t, pad_b = 76, 36, 54, 54
+    pad_l, pad_r, pad_t, pad_b = 88, 36, 74, 56
     plot_w = width - pad_l - pad_r
     plot_h = height - pad_t - pad_b
 
@@ -274,8 +314,20 @@ def render_breakeven_svg(
         return pad_t + (1.0 - (v - y_min) / (y_max - y_min)) * plot_h
 
     lines.append(
-        f'<text x="{pad_l}" y="30" font-size="15" font-weight="700" '
-        f'fill="{pal.text_primary}">{escape(title)}</text>'
+        f'<text x="{pad_l + plot_w / 2:.1f}" y="26" text-anchor="middle" font-size="15" '
+        f'font-weight="700" fill="{pal.text_primary}">{escape(title)}</text>'
+    )
+    _append_horizontal_legend(
+        lines,
+        (
+            (revenue_label, pal.positive),
+            (total_cost_label, pal.negative),
+            (fixed_cost_label, pal.warning),
+        ),
+        center_x=pad_l + plot_w / 2.0,
+        y=50.0,
+        text_color=pal.text_secondary,
+        spacing=170.0,
     )
 
     for step in range(5):
@@ -341,23 +393,8 @@ def render_breakeven_svg(
             f'font-size="11.5" font-weight="700" fill="{pal.accent}">{escape(bep_txt)}</text>'
         )
 
-    # Compact legend top-right
-    legend_items = (
-        (revenue_label, pal.positive),
-        (total_cost_label, pal.negative),
-        (fixed_cost_label, pal.warning),
-    )
-    lx = pad_l + plot_w - 10
-    for idx, (lbl, color) in enumerate(reversed(legend_items)):
-        rx = lx - idx * 120
-        lines.append(f'<rect x="{rx - 95}" y="20" width="12" height="12" rx="2" fill="{color}"/>')
-        lines.append(
-            f'<text x="{rx - 78}" y="30" font-size="11" fill="{pal.text_secondary}">'
-            f"{escape(lbl)}</text>"
-        )
-
     lines.append(
-        f'<text x="{pad_l + plot_w / 2:.1f}" y="{height - 10}" text-anchor="middle" '
+        f'<text x="{pad_l + plot_w / 2:.1f}" y="{height - 12}" text-anchor="middle" '
         f'font-size="11.5" fill="{pal.text_secondary}">{escape(x_label)}</text>'
     )
     lines.append(
@@ -382,13 +419,13 @@ def render_cashflow_payback_svg(
     disc_cum_label: str = "Discounted Cum.",
     theme: SVGTheme | None = None,
     persian_digits: bool = False,
-    width: int = 760,
-    height: int = 340,
+    width: int = 780,
+    height: int = 365,
 ) -> str:
     """Generate SVG bars + cumulative undiscounted & discounted payback curves."""
     pal = theme or SVGTheme()
     lines = _svg_open(width, height, pal, title=title)
-    pad_l, pad_r, pad_t, pad_b = 76, 36, 56, 54
+    pad_l, pad_r, pad_t, pad_b = 88, 36, 74, 62
     plot_w = width - pad_l - pad_r
     plot_h = height - pad_t - pad_b
 
@@ -403,8 +440,20 @@ def render_cashflow_payback_svg(
 
     y0 = _sy(0.0)
     lines.append(
-        f'<text x="{pad_l}" y="30" font-size="15" font-weight="700" '
-        f'fill="{pal.text_primary}">{escape(title)}</text>'
+        f'<text x="{pad_l + plot_w / 2:.1f}" y="26" text-anchor="middle" font-size="15" '
+        f'font-weight="700" fill="{pal.text_primary}">{escape(title)}</text>'
+    )
+    _append_horizontal_legend(
+        lines,
+        (
+            (annual_label, pal.positive),
+            (cum_label, pal.accent),
+            (disc_cum_label, pal.secondary_accent),
+        ),
+        center_x=pad_l + plot_w / 2.0,
+        y=50.0,
+        text_color=pal.text_secondary,
+        spacing=180.0,
     )
 
     for step in range(5):
@@ -446,16 +495,29 @@ def render_cashflow_payback_svg(
         if idx < len(cum_discounted):
             disc_pts.append((cx, _sy(cum_discounted[idx])))
 
-        # Sparse tick labels for long horizons
+        # Sparse or stacked 2-line tick labels so adjacent period years never overlap
         stride = max(1, n // 12)
         if idx % stride == 0 or idx == n - 1:
             p_lbl = period_labels[idx] if idx < len(period_labels) else f"P{idx + 1}"
             if persian_digits:
                 p_lbl = to_persian_digits(p_lbl)
-            lines.append(
-                f'<text x="{cx:.1f}" y="{pad_t + plot_h + 18}" text-anchor="middle" '
-                f'font-size="10.5" fill="{pal.text_secondary}">{escape(p_lbl)}</text>'
-            )
+            if " (" in p_lbl and p_lbl.endswith(")"):
+                code_part, yr_part = p_lbl.split(" (", 1)
+                yr_clean = yr_part[:-1]
+                lines.append(
+                    f'<text x="{cx:.1f}" y="{pad_t + plot_h + 16}" text-anchor="middle" '
+                    f'font-size="10.5" font-weight="600" fill="{pal.text_secondary}">'
+                    f"{escape(code_part)}</text>"
+                )
+                lines.append(
+                    f'<text x="{cx:.1f}" y="{pad_t + plot_h + 29}" text-anchor="middle" '
+                    f'font-size="9.5" fill="{pal.text_secondary}">{escape(yr_clean)}</text>'
+                )
+            else:
+                lines.append(
+                    f'<text x="{cx:.1f}" y="{pad_t + plot_h + 18}" text-anchor="middle" '
+                    f'font-size="10.5" fill="{pal.text_secondary}">{escape(p_lbl)}</text>'
+                )
 
     if len(undisc_pts) >= 2:
         pts_u = " ".join(f"{x:.1f},{y:.1f}" for x, y in undisc_pts)
@@ -467,20 +529,6 @@ def render_cashflow_payback_svg(
         lines.append(
             f'<polyline fill="none" stroke="{pal.secondary_accent}" stroke-width="2.5" '
             f'stroke-dasharray="5 3" points="{pts_d}"/>'
-        )
-
-    legend = (
-        (annual_label, pal.positive),
-        (cum_label, pal.accent),
-        (disc_cum_label, pal.secondary_accent),
-    )
-    lx = pad_l + plot_w - 8
-    for idx, (lbl, color) in enumerate(reversed(legend)):
-        rx = lx - idx * 135
-        lines.append(f'<rect x="{rx - 105}" y="20" width="12" height="12" rx="2" fill="{color}"/>')
-        lines.append(
-            f'<text x="{rx - 88}" y="30" font-size="11" fill="{pal.text_secondary}">'
-            f"{escape(lbl)}</text>"
         )
 
     lines.append(
@@ -501,35 +549,39 @@ def render_cost_breakdown_svg(
     opex_title: str,
     theme: SVGTheme | None = None,
     persian_digits: bool = False,
-    width: int = 760,
-    height: int = 340,
+    width: int = 800,
+    height: int | None = None,
 ) -> str:
     """Generate a side-by-side CapEx and OpEx proportional bar breakdown SVG."""
     pal = theme or SVGTheme()
-    lines = _svg_open(width, height, pal, title=title)
+    clean_cap = [e for e in capex_entries if e.value > 0][:6]
+    clean_opx = [e for e in opex_entries if e.value > 0][:6]
+    max_rows = max(len(clean_cap), len(clean_opx), 1)
+    computed_h = height if height is not None else max(320, 92 + max_rows * 44)
+    lines = _svg_open(width, computed_h, pal, title=title)
+
     lines.append(
-        f'<text x="24" y="30" font-size="15" font-weight="700" '
-        f'fill="{pal.text_primary}">{escape(title)}</text>'
+        f'<text x="{width / 2:.1f}" y="28" text-anchor="middle" font-size="15" '
+        f'font-weight="700" fill="{pal.text_primary}">{escape(title)}</text>'
     )
 
     def _draw_group(
-        entries: Sequence[BreakdownEntry],
+        clean: Sequence[BreakdownEntry],
         section_title: str,
         x0: int,
         panel_w: int,
         color_offset: int,
     ) -> None:
         lines.append(
-            f'<text x="{x0}" y="58" font-size="13" font-weight="700" '
+            f'<text x="{x0}" y="58" text-anchor="start" font-size="13" font-weight="700" '
             f'fill="{pal.text_primary}">{escape(section_title)}</text>'
         )
-        clean = [e for e in entries if e.value > 0][:6]
         total = sum(e.value for e in clean)
         if total <= 0:
             total = 1.0
-        bar_max_w = max(80, panel_w - 150)
+        bar_max_w = max(80, panel_w - 148)
         for idx, entry in enumerate(clean):
-            y = 76 + idx * 38
+            y = 78 + idx * 44
             share = entry.value / total
             w = max(4.0, share * bar_max_w)
             color = pal.palette[(idx + color_offset) % len(pal.palette)]
@@ -538,23 +590,24 @@ def render_cost_breakdown_svg(
             if persian_digits:
                 pct_str = to_persian_digits(pct_str)
             lines.append(
-                f'<text x="{x0}" y="{y + 11}" font-size="11.5" '
-                f'fill="{pal.text_primary}">{escape(entry.label[:24])}</text>'
+                f'<text x="{x0}" y="{y + 12}" text-anchor="start" font-size="11.5" '
+                f'fill="{pal.text_primary}">{escape(_truncate_label(entry.label, 36))}</text>'
             )
             lines.append(
-                f'<rect x="{x0}" y="{y + 16}" width="{bar_max_w}" height="10" '
+                f'<rect x="{x0}" y="{y + 18}" width="{bar_max_w}" height="10" '
                 f'rx="4" fill="{pal.grid}" opacity="0.45"/>'
             )
             lines.append(
-                f'<rect x="{x0}" y="{y + 16}" width="{w:.1f}" height="10" rx="4" fill="{color}"/>'
+                f'<rect x="{x0}" y="{y + 18}" width="{w:.1f}" height="10" rx="4" fill="{color}"/>'
             )
             lines.append(
-                f'<text x="{x0 + bar_max_w + 8}" y="{y + 24}" font-size="10.5" '
-                f'fill="{pal.text_secondary}">{escape(f"{val_str} ({pct_str})")}</text>'
+                f'<text x="{x0 + bar_max_w + 10}" y="{y + 27}" text-anchor="start" '
+                f'font-size="10.5" fill="{pal.text_secondary}">'
+                f"{escape(f'{val_str} ({pct_str})')}</text>"
             )
 
-    half_w = (width - 64) // 2
-    _draw_group(capex_entries, capex_title, 24, half_w, 0)
-    _draw_group(opex_entries, opex_title, 40 + half_w, half_w, 3)
+    half_w = (width - 76) // 2
+    _draw_group(clean_cap, capex_title, 26, half_w, 0)
+    _draw_group(clean_opx, opex_title, 50 + half_w, half_w, 3)
     lines.append("</svg>")
     return "\n".join(lines)

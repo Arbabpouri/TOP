@@ -68,6 +68,10 @@ class ThemeTokens:
     topbar_bg: str
     topbar_text: str
     statusbar_bg: str
+    chart_secondary: str
+    chart_palette: tuple[str, ...]
+    heatmap_pos_bg: tuple[str, str, str]
+    heatmap_neg_bg: tuple[str, str, str]
     status_dots: StatusDotColors = STATUS_DOT_COLORS
     nav_width: int = 280
     nav_collapsed_width: int = 52
@@ -93,6 +97,18 @@ LIGHT_TOKENS = ThemeTokens(
     topbar_bg="#1E3A5F",
     topbar_text="#FFFFFF",
     statusbar_bg="#E8EEF5",
+    chart_secondary="#7C3AED",
+    chart_palette=(
+        "#0F62FE",
+        "#16A34A",
+        "#D97706",
+        "#C62828",
+        "#7C3AED",
+        "#0891B2",
+        "#DB2777",
+    ),
+    heatmap_pos_bg=("#DCFCE7", "#BBF7D0", "#86EFAC"),
+    heatmap_neg_bg=("#FEE2E2", "#FECACA", "#FCA5A5"),
 )
 
 DARK_TOKENS = ThemeTokens(
@@ -114,6 +130,18 @@ DARK_TOKENS = ThemeTokens(
     topbar_bg="#0B1220",
     topbar_text="#F1F5F9",
     statusbar_bg="#162032",
+    chart_secondary="#A78BFA",
+    chart_palette=(
+        "#38BDF8",
+        "#4ADE80",
+        "#FBBF24",
+        "#F87171",
+        "#A78BFA",
+        "#22D3EE",
+        "#F472B6",
+    ),
+    heatmap_pos_bg=("#14532D", "#166534", "#15803D"),
+    heatmap_neg_bg=("#450A0A", "#7F1D1D", "#991B1B"),
 )
 
 

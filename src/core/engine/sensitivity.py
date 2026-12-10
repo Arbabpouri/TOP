@@ -111,12 +111,23 @@ def find_switching_value(
 ) -> SwitchingValueResult:
     """Solve for the relative delta where `NPV_total_investment == target_npv` via `brentq`."""
 
+    eff_lower = max(lower, -0.5) if variable == "discount_rate" else lower
+    eff_upper = min(upper, 1.0) if variable == "discount_rate" else upper
+    if eff_lower >= eff_upper:
+        return SwitchingValueResult(
+            variable=variable,
+            target_npv=target_npv,
+            delta=None,
+            converged=False,
+            message="Empty search interval after parameter bounds",
+        )
+
     def objective(delta: float) -> float:
         scen = _scenario_for_delta(variable, delta)
         res = run_financial_engine(project, scenario=scen, include_economic=False)
         return res.kpis.npv_total_investment - target_npv
 
-    res = brentq(objective, lower, upper, xtol=1e-6, rtol=1e-6, maxiter=60)
+    res = brentq(objective, eff_lower, eff_upper, xtol=1e-6, rtol=1e-6, maxiter=60)
     return SwitchingValueResult(
         variable=variable,
         target_npv=target_npv,

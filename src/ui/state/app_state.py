@@ -19,6 +19,7 @@ from core.domain import (
     Project,
     ProjectMode,
     RevenueItem,
+    ScenarioConfig,
     TreeNode,
     collect_node_ids,
 )
@@ -44,6 +45,40 @@ from ui.theme import NodeStatus, ThemeName, ThemeTokens, get_tokens
 
 AppMode = Literal["data_input", "calculate", "results", "charts"]
 CalcState = Literal["idle", "up_to_date", "stale", "error"]
+ChartsTab = Literal["sensitivity", "heatmap", "financial_curves", "scenarios"]
+ChartMetric = Literal["npv", "irr"]
+
+_STANDARD_SCENARIO_PRESETS: dict[str, ScenarioConfig] = {
+    "base": ScenarioConfig(
+        id="base",
+        name=BilingualText(en="Base Case", fa="سناریوی پایه"),
+    ),
+    "optimistic": ScenarioConfig(
+        id="optimistic",
+        name=BilingualText(en="Optimistic", fa="خوش‌بینانه"),
+        price_multiplier=1.15,
+        volume_multiplier=1.10,
+        capex_multiplier=0.95,
+        opex_multiplier=0.95,
+    ),
+    "pessimistic": ScenarioConfig(
+        id="pessimistic",
+        name=BilingualText(en="Pessimistic", fa="بدبینانه"),
+        price_multiplier=0.85,
+        volume_multiplier=0.90,
+        capex_multiplier=1.15,
+        opex_multiplier=1.10,
+    ),
+    "high_inflation": ScenarioConfig(
+        id="high_inflation",
+        name=BilingualText(en="High Inflation", fa="تورم بالا"),
+        price_multiplier=1.20,
+        capex_multiplier=1.25,
+        opex_multiplier=1.35,
+        fx_multiplier=1.20,
+        discount_rate_delta=0.05,
+    ),
+}
 
 PREF_LANGUAGE = "top.pref.language"
 PREF_THEME = "top.pref.theme"
@@ -170,6 +205,12 @@ class AppState:
     results_price_basis: PriceBasis | None = None
     results_analysis_basis: AnalysisBasis = "financial"
     selected_schedule_id: str = "total_investment"
+    project_revision: int = 0
+    charts_tab: ChartsTab = "sensitivity"
+    chart_metric: ChartMetric = "npv"
+    chart_extra_node: str | None = None
+    heatmap_x_var: str = "price"
+    heatmap_y_var: str = "capex"
     on_autosave: Callable[[Project], None] | None = field(default=None, repr=False)
     on_toast: Callable[[str], None] | None = field(default=None, repr=False)
     _listeners: list[Callable[[], None]] = field(default_factory=list, repr=False)
@@ -468,6 +509,7 @@ class AppState:
         updated.touch()
         self.project = updated
         self.dirty = True
+        self.project_revision += 1
         self.storage_error = None
         self._mark_calc_stale()
         self._refresh_nav_statuses()
@@ -483,6 +525,7 @@ class AppState:
             return False
         self.project = prev
         self.dirty = True
+        self.project_revision += 1
         self._mark_calc_stale()
         self._refresh_nav_statuses()
         self._sync_default_selection()
@@ -498,6 +541,7 @@ class AppState:
             return False
         self.project = nxt
         self.dirty = True
+        self.project_revision += 1
         self._mark_calc_stale()
         self._refresh_nav_statuses()
         self._sync_default_selection()
@@ -511,6 +555,7 @@ class AppState:
         self.project = project.model_copy(deep=True)
         self.undo.clear()
         self.dirty = not mark_clean
+        self.project_revision += 1
         self.selected_tree_node_id = None
         self.selected_item_id = None
         self.calc_state = "idle"
@@ -732,3 +777,52 @@ class AppState:
             description=description,
         )
         return self.template_registry.register_custom(template)
+
+    # ------------------------------------------------------------------
+    # Charts, sensitivity & scenario workspace controls
+    # ------------------------------------------------------------------
+
+    def set_charts_tab(self, tab: ChartsTab) -> None:
+        """Switch the active Charts & Risk sub-tab."""
+        self.charts_tab = tab
+        self._notify()
+
+    def set_chart_metric(self, metric: ChartMetric) -> None:
+        """Toggle chart sensitivity metric between NPV and IRR."""
+        self.chart_metric = metric
+        self._notify()
+
+    def set_chart_extra_node(self, node_id: str | None) -> None:
+        """Choose an optional line item (`node:<id>`) to plot on the Spider diagram."""
+        self.chart_extra_node = node_id or None
+        self._notify()
+
+    def set_heatmap_vars(self, x_var: str, y_var: str) -> None:
+        """Set X and Y sensitivity variables for the 2D heatmap."""
+        self.heatmap_x_var = x_var
+        self.heatmap_y_var = y_var
+        self._notify()
+
+    def add_standard_scenario(self, preset_id: str) -> bool:
+        """Add a COMFAR preset scenario (`base`, `optimistic`, `pessimistic`, `high_inflation`)."""
+        preset = _STANDARD_SCENARIO_PRESETS.get(preset_id)
+        if preset is None:
+            return False
+        if any(s.id == preset.id for s in self.project.scenarios):
+            return False
+        self.mutate_project(
+            lambda p: p.model_copy(
+                update={"scenarios": [*p.scenarios, preset.model_copy(deep=True)]}
+            ),
+            label=f"Add preset scenario {preset.id}",
+        )
+        return True
+
+    def remove_scenario(self, scenario_id: str) -> None:
+        """Remove scenario `scenario_id` from `project.scenarios`."""
+        self.mutate_project(
+            lambda p: p.model_copy(
+                update={"scenarios": [s for s in p.scenarios if s.id != scenario_id]}
+            ),
+            label=f"Delete scenario {scenario_id}",
+        )

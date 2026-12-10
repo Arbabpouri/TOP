@@ -56,7 +56,11 @@ See repository `README.md` and `.agents/AGENT_INDEX.md`. Source lives in `src/` 
 - `src/ui/views/results_view.py`: read-only sticky-column viewer for all 11 UNIDO schedules plus `economic_analysis`, stale/imbalance/liquidity banners, schedule TSV export (`schedule_to_tsv`), Gregorian/Jalali period headers, and `unit_scale` formatting.
 - `src/ui/components/status_bar.py`: calc-state (`up_to_date` / `stale` / `error` / `idle`) and balance verification indicators alongside storage state.
 
+### Phase 6 charts, sensitivity & scenario analysis (`src/core/export/`, `src/ui/views/`)
+- `src/core/export/svg_charts.py`: deterministic, Pyodide-safe pure-Python SVG generators (`render_spider_svg`, `render_breakeven_svg`, `render_cashflow_payback_svg`, `render_cost_breakdown_svg`) with `Vazirmatn` font support and zero Matplotlib/NumPy.
+- `src/ui/views/charts_view.py`: Flet `ChartsView` using native `flet.canvas.Canvas` vector rendering + SVG copy across 4 sub-tabs: Spider diagram & `brentq` switching-values table (`discount_rate` clamped to `ScenarioConfig` bounds in `src/core/engine/sensitivity.py`), 2D sensitivity heatmap (`NPV`/`IRR`), Break-Even / Cash Flow & Cumulative Payback / CapEx-OpEx breakdown curves, and Scenario Manager (presets + custom side-by-side comparison).
+
 ## Dependency policy
 Pyodide-safe runtime dependencies only (see `.agents/rules/01_architecture_and_wasm.md`). Approved: `flet`, `pydantic`, `openpyxl`, `fpdf2`, `jdatetime`.
 
-_Updated through Phase 5._
+_Updated through Phase 6._

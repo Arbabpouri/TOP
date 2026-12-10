@@ -2,6 +2,14 @@
 
 🌐 **English** · [فارسی (Persian)](README.fa.md)
 
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo/logo_mark_dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/logo/logo_mark_light.png">
+  <img alt="TOP — Project Economic Feasibility Logo" src="docs/images/logo/logo_mark_light.png" width="124">
+</picture>
+
 # TOP — Project Economic Feasibility
 
 **Client-side UNIDO COMFAR III feasibility study & financial modeling web app in Python + Flet (Pyodide WebAssembly)**
@@ -157,6 +165,16 @@ scripts/     Web PWA build (build_web.py) & deterministic icon generator
 src/         Application source (core/, i18n/, ui/, main.py)
 tests/       Automated pytest suite (math, engine, storage, i18n, UI, PWA)
 ```
+
+---
+
+## Brand Marks
+
+Adaptive light/dark transparent brand marks used across the PWA shell, splash screens, and Persian/English documentation:
+
+| App Icon Mark | Persian Wordmark («تاپ · توجیه طرح اقتصادی») |
+| :---: | :---: |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logo/logo_mark_dark.png"><source media="(prefers-color-scheme: light)" srcset="docs/images/logo/logo_mark_light.png"><img alt="TOP Icon Mark" src="docs/images/logo/logo_mark_light.png" width="120"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logo/logo_wordmark_dark.png"><source media="(prefers-color-scheme: light)" srcset="docs/images/logo/logo_wordmark_light.png"><img alt="TOP Persian Wordmark" src="docs/images/logo/logo_wordmark_light.png" width="110"></picture> |
 
 ---
 

@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "id": "blank_custom",
+  "name": {
+    "en": "Blank Custom Study",
+    "fa": "طرح سفارشی خالی"
+  },
+  "description": {
+    "en": "Minimal clean starting point for authoring a custom feasibility-study tree from scratch.",
+    "fa": "نقطه شروع خالی و آماده برای طراحی ساختار سفارشی مطالعه امکان‌سنجی از صفر."
+  },
+  "sector": "custom",
+  "is_builtin": true,
+  "defaults": {
+    "horizon": {
+      "construction_periods": 1,
+      "production_periods": 5,
+      "start_year": 2026,
+      "calendar": "gregorian"
+    },
+    "currency": {
+      "reference_currency": "USD",
+      "price_basis": "constant",
+      "default_escalation_rate": 0.0
+    },
+    "capex": [],
+    "opex": [],
+    "revenues": [],
+    "working_capital": {
+      "recover_at_horizon_end": true,
+      "items": []
+    },
+    "financing": {
+      "equity": {
+        "contributions_by_period": {},
+        "initial_cash": 0.0
+      },
+      "loans": []
+    },
+    "tax": {
+      "corporate_tax_rate": 0.25,
+      "tax_holiday_periods": 0,
+      "loss_carry_forward_periods": 5
+    },
+    "discounting": {
+      "discount_rate_total_inv": 0.12,
+      "discount_rate_equity": 0.15,
+      "economic_discount_rate": 0.1
+    }
+  },
+  "tree": []
+}

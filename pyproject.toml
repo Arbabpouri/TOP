@@ -1,6 +1,6 @@
 [project]
 name = "top"
-version = "0.0.1"
+version = "1.0.0"
 description = "TOP (توجیه اقتصادی پروژه) — client-side project economic feasibility study app (UNIDO COMFAR III methodology), built with Flet."
 readme = "README.md"
 license = { text = "MIT" }
@@ -33,6 +33,12 @@ copyright = "Copyright (C) 2026 MohammadMahdi Arbabpouri"
 [tool.flet.app]
 path = "src"
 
+[tool.flet.web]
+route_url_strategy = "hash"
+pwa_background_color = "#F4F6F9"
+pwa_theme_color = "#1E3A5F"
+cdn = false
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
@@ -41,7 +47,7 @@ addopts = "-ra"
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = ["src", "tests"]
+src = ["src", "tests", "scripts"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]

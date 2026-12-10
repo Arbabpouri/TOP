@@ -233,4 +233,4 @@ dist/
 Thumbs.db
 .idea/
 .vscode/
-storage/
+/storage/

@@ -1,6 +1,6 @@
 name: Deploy Web (GitHub Pages)
 
-# Web-only deployment for online testing. No desktop/mobile builds.
+# Web-only deployment for online testing and production release.
 on:
   push:
     branches: [main]
@@ -25,17 +25,39 @@ jobs:
           enable-cache: true
       - run: uv python install 3.12
       - run: uv sync
-      - name: Run tests
-        run: uv run pytest
-      - name: Build Flet web (Pyodide)
+      - name: Cache Flutter SDK
+        uses: actions/cache@v4
+        with:
+          path: ~/flutter
+          key: flutter-3.44.8-${{ runner.os }}
+      - name: Run lint, typecheck & tests
         run: |
-          if [ -f src/main.py ]; then
-            uv run flet build web --base-url "/${GITHUB_REPOSITORY#*/}/" --route-url-strategy hash
-          else
-            echo "No app yet (Phase 0): publishing placeholder page"
-            mkdir -p build/web
-            printf '%s' '<!doctype html><meta charset="utf-8"><title>TOP</title><body style="font-family:sans-serif;text-align:center;margin-top:20vh"><h1>TOP — توجیه اقتصادی پروژه</h1><p>Coming soon / به‌زودی</p></body>' > build/web/index.html
-          fi
+          uv run ruff check .
+          uv run mypy src
+          uv run pytest
+      - name: Build Flet Web PWA (Pyodide, self-hosted)
+        run: |
+          uv run --with "flet-cli>=0.86,<1.0" --with "flet-web>=0.86,<1.0" \
+            python scripts/build_web.py \
+            --clear-cache \
+            --base-url "/${GITHUB_REPOSITORY#*/}/"
+      - name: Verify PWA artifacts & report bundle metrics
+        run: |
+          test -f build/web/index.html
+          test -f build/web/manifest.json
+          test -f build/web/flutter_service_worker.js
+          test -f build/web/assets/app/app.zip
+          test -f build/web/fonts/Vazirmatn-Regular.ttf
+          test -f build/web/pyodide/pyodide.mjs
+          du -sh build/web
+          {
+            echo "## TOP Web PWA Build Metrics"
+            echo ""
+            echo "- Total bundle size: \`$(du -sh build/web | cut -f1)\`"
+            echo "- Base URL: \`/${GITHUB_REPOSITORY#*/}/\`"
+            echo "- Manifest valid: \`build/web/manifest.json\`"
+            echo "- Offline Service Worker: \`build/web/flutter_service_worker.js\`"
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

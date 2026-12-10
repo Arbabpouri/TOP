@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://arbabpouri.github.io/TOP/schemas/template.schema.json",
+  "title": "TOP Sector Template",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "name", "description", "defaults", "tree"],
+  "properties": {
+    "schema_version": { "type": "integer", "minimum": 1 },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "name": { "$ref": "#/$defs/bilingual_text" },
+    "description": { "$ref": "#/$defs/bilingual_text" },
+    "sector": { "type": "string", "minLength": 1 },
+    "is_builtin": { "type": "boolean" },
+    "defaults": {
+      "type": "object",
+      "required": ["horizon", "currency"],
+      "properties": {
+        "horizon": { "type": "object" },
+        "currency": { "type": "object" },
+        "capex": { "type": "array" },
+        "opex": { "type": "array" },
+        "revenues": { "type": "array" },
+        "working_capital": { "type": "object" },
+        "financing": { "type": "object" },
+        "tax": { "type": "object" },
+        "discounting": { "type": "object" },
+        "scenarios": { "type": "array" }
+      }
+    },
+    "tree": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/tree_node" }
+    }
+  },
+  "$defs": {
+    "bilingual_text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["en", "fa"],
+      "properties": {
+        "en": { "type": "string", "minLength": 1 },
+        "fa": { "type": "string", "minLength": 1 }
+      }
+    },
+    "tree_node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "group"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "label": { "$ref": "#/$defs/bilingual_text" },
+        "group": {
+          "type": "string",
+          "enum": ["capex", "opex", "revenue", "working_capital", "financing", "other"]
+        },
+        "enabled": { "type": "boolean" },
+        "driver": { "type": ["object", "null"] },
+        "children": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/tree_node" }
+        },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}

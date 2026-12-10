@@ -976,7 +976,7 @@ wheels = [
 
 [[package]]
 name = "top"
-version = "0.0.1"
+version = "1.0.0"
 source = { virtual = "." }
 dependencies = [
     { name = "flet" },

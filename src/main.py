@@ -24,7 +24,7 @@ from ui.state.app_state import (
     AppState,
 )
 from ui.theme import FONT_ASSETS, NodeStatus, build_flet_theme
-from ui.views import DataInputView, ProjectSetupView, TaxesDiscountView
+from ui.views import DataInputView, ProjectSetupView, ResultsView, TaxesDiscountView
 
 _ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
 _STATUS_ORDER: tuple[NodeStatus, ...] = ("empty", "populated", "valid", "warning", "error")
@@ -314,6 +314,8 @@ async def main(page: ft.Page) -> None:
             ft.SnackBar(
                 content=ft.Text(message, color=tokens.on_primary),
                 bgcolor=tokens.primary,
+                behavior=ft.SnackBarBehavior.FLOATING,
+                width=380,
             )
         )
 
@@ -389,6 +391,7 @@ async def main(page: ft.Page) -> None:
     setup_view = ProjectSetupView(state, page=page)
     data_input_view = DataInputView(state, page=page)
     taxes_discount_view = TaxesDiscountView(state)
+    results_view = ResultsView(state, page=page)
     placeholder_view = WorkspacePlaceholder(state)
     workspace_host = ft.Container(expand=True, content=setup_view.control)
     status_bar = StatusBar(state, version=__version__)
@@ -420,6 +423,9 @@ async def main(page: ft.Page) -> None:
             else:
                 data_input_view.update_state()
                 workspace_host.content = data_input_view.control
+        elif state.mode == "results":
+            results_view.update_state()
+            workspace_host.content = results_view.control
         else:
             placeholder_view.update_state()
             workspace_host.content = placeholder_view.control

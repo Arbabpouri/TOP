@@ -7,17 +7,25 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from core.domain import (
+    AnalysisBasis,
     BilingualText,
+    CalculationResults,
     CapExItem,
     DirectDriver,
     DriverSpec,
     NodeGroup,
     OpExItem,
+    PriceBasis,
     Project,
     ProjectMode,
     RevenueItem,
     TreeNode,
     collect_node_ids,
+)
+from core.engine import (
+    AccountingImbalanceError,
+    EngineError,
+    run_financial_engine,
 )
 from core.templates import TemplateDefinition, TemplateRegistry
 from i18n.manager import CalendarType, I18nManager, Language
@@ -35,6 +43,7 @@ from ui.state.undo import (
 from ui.theme import NodeStatus, ThemeName, ThemeTokens, get_tokens
 
 AppMode = Literal["data_input", "calculate", "results", "charts"]
+CalcState = Literal["idle", "up_to_date", "stale", "error"]
 
 PREF_LANGUAGE = "top.pref.language"
 PREF_THEME = "top.pref.theme"
@@ -153,6 +162,14 @@ class AppState:
     saving: bool = False
     last_saved_at: str | None = None
     storage_error: str | None = None
+    calc_state: CalcState = "idle"
+    calc_results: CalculationResults | None = None
+    calc_error: str | None = None
+    calc_error_period: int | None = None
+    calc_error_variance: float | None = None
+    results_price_basis: PriceBasis | None = None
+    results_analysis_basis: AnalysisBasis = "financial"
+    selected_schedule_id: str = "total_investment"
     on_autosave: Callable[[Project], None] | None = field(default=None, repr=False)
     on_toast: Callable[[str], None] | None = field(default=None, repr=False)
     _listeners: list[Callable[[], None]] = field(default_factory=list, repr=False)
@@ -283,8 +300,88 @@ class AppState:
         return self.persian_digits
 
     def set_mode(self, mode: AppMode) -> None:
-        """Switch the active workspace mode."""
+        """Switch active workspace mode; `calculate` runs the engine and opens results."""
+        if mode == "calculate":
+            self.run_calculation(switch_to_results=True)
+            return
         self.mode = mode
+        self._notify()
+
+    def _mark_calc_stale(self) -> None:
+        if self.calc_results is not None or self.calc_state in ("up_to_date", "error"):
+            self.calc_state = "stale"
+
+    def run_calculation(
+        self,
+        *,
+        price_basis: PriceBasis | None = None,
+        switch_to_results: bool = True,
+    ) -> CalculationResults | None:
+        """Execute UNIDO engine on current `project` and cache results or errors."""
+        effective_basis = (
+            price_basis or self.results_price_basis or self.project.currency.price_basis
+        )
+        try:
+            res = run_financial_engine(
+                self.project,
+                price_basis=effective_basis,
+                include_economic=True,
+            )
+            self.calc_results = res
+            self.calc_state = "up_to_date"
+            self.calc_error = None
+            self.calc_error_period = None
+            self.calc_error_variance = None
+            self.results_price_basis = res.price_basis
+            if self.selected_schedule_id not in res.schedules:
+                self.selected_schedule_id = next(iter(res.schedules), "total_investment")
+            if switch_to_results:
+                self.mode = "results"
+            self._notify()
+            self.notify_toast(self.i18n.t("results.calc_done_toast"))
+            return res
+        except AccountingImbalanceError as err:
+            self.calc_state = "error"
+            self.calc_error = str(err)
+            self.calc_error_period = err.period
+            self.calc_error_variance = err.variance
+            if switch_to_results:
+                self.mode = "results"
+            self._notify()
+            self.notify_toast(self.i18n.t("results.calc_fail_toast"))
+            return None
+        except (EngineError, Exception) as err:
+            self.calc_state = "error"
+            self.calc_error = str(err)
+            self.calc_error_period = None
+            self.calc_error_variance = None
+            if switch_to_results:
+                self.mode = "results"
+            self._notify()
+            self.notify_toast(self.i18n.t("results.calc_fail_toast"))
+            return None
+
+    def set_results_price_basis(self, basis: PriceBasis) -> None:
+        """Switch results between Constant and Current prices and re-run engine."""
+        self.results_price_basis = basis
+        if self.calc_results is not None or self.mode == "results":
+            self.run_calculation(price_basis=basis, switch_to_results=False)
+        else:
+            self._notify()
+
+    def set_results_analysis_basis(self, basis: AnalysisBasis) -> None:
+        """Switch results between Financial and Economic analysis views."""
+        self.results_analysis_basis = basis
+        if basis == "economic":
+            if self.calc_results is not None and "economic_analysis" in self.calc_results.schedules:
+                self.selected_schedule_id = "economic_analysis"
+        elif self.selected_schedule_id == "economic_analysis":
+            self.selected_schedule_id = "dcf_total_investment"
+        self._notify()
+
+    def select_schedule(self, schedule_id: str) -> None:
+        """Select the active schedule tab in the Results workspace."""
+        self.selected_schedule_id = schedule_id
         self._notify()
 
     def select_node(self, node_id: str) -> None:
@@ -372,6 +469,7 @@ class AppState:
         self.project = updated
         self.dirty = True
         self.storage_error = None
+        self._mark_calc_stale()
         self._refresh_nav_statuses()
         self._sync_default_selection()
         self._notify()
@@ -385,6 +483,7 @@ class AppState:
             return False
         self.project = prev
         self.dirty = True
+        self._mark_calc_stale()
         self._refresh_nav_statuses()
         self._sync_default_selection()
         self._notify()
@@ -399,6 +498,7 @@ class AppState:
             return False
         self.project = nxt
         self.dirty = True
+        self._mark_calc_stale()
         self._refresh_nav_statuses()
         self._sync_default_selection()
         self._notify()
@@ -413,6 +513,14 @@ class AppState:
         self.dirty = not mark_clean
         self.selected_tree_node_id = None
         self.selected_item_id = None
+        self.calc_state = "idle"
+        self.calc_results = None
+        self.calc_error = None
+        self.calc_error_period = None
+        self.calc_error_variance = None
+        self.results_price_basis = None
+        self.results_analysis_basis = "financial"
+        self.selected_schedule_id = "total_investment"
         self._refresh_nav_statuses()
         self._sync_default_selection()
         self._notify()

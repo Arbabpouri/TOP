@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
 from typing import cast
 
@@ -28,25 +29,28 @@ class ProjectSetupView:
     def __init__(self, state: AppState, *, page: ft.Page) -> None:
         self._state = state
         self._page = page
-        self._body = ft.Column(spacing=16)
-
-        self._grid = SpreadsheetGrid(
-            state,
-            page=page,
-            on_cell_change=self._handle_grid_cell,
-            on_row_replace=self._handle_grid_replace,
-        )
+        self._grid = self._new_grid()
         self.control = ft.Container(
             expand=True,
             padding=20,
-            content=ft.Column(
-                spacing=16,
-                scroll=ft.ScrollMode.AUTO,
-                expand=True,
-                controls=[self._body],
-            ),
         )
         self.update_state()
+
+    def _new_grid(self) -> SpreadsheetGrid:
+        return SpreadsheetGrid(
+            self._state,
+            page=self._page,
+            on_cell_change=self._handle_grid_cell,
+            on_row_replace=self._handle_grid_replace,
+        )
+
+    async def _deferred_mutate(
+        self,
+        mutator: Callable[[Project], Project],
+        label: str,
+    ) -> None:
+        await asyncio.sleep(0.20)
+        self._state.mutate_project(mutator, label=label)
 
     def _period_headers(self) -> list[str]:
         proj = self._state.project
@@ -229,6 +233,23 @@ class ProjectSetupView:
                 else None
             ),
         )
+
+        def _on_mode_select(e: ft.Event[ft.Dropdown]) -> None:
+            mode_val = cast(ProjectMode, e.control.value or "new")
+
+            def _apply_mode(p: Project) -> Project:
+                return p.model_copy(update={"mode": mode_val})
+
+            self._page.run_task(self._deferred_mutate, _apply_mode, "Change mode")
+
+        def _on_scale_select(e: ft.Event[ft.Dropdown]) -> None:
+            scale_val = cast(UnitScale, e.control.value or "ones")
+
+            def _apply_scale(p: Project) -> Project:
+                return p.model_copy(update={"unit_scale": scale_val})
+
+            self._page.run_task(self._deferred_mutate, _apply_scale, "Change unit scale")
+
         mode_dd = ft.Dropdown(
             label=t("dialog.pm.project_mode"),
             value=proj.mode,
@@ -236,12 +257,7 @@ class ProjectSetupView:
                 ft.DropdownOption(key="new", text=t("project.mode.new")),
                 ft.DropdownOption(key="expansion", text=t("project.mode.expansion")),
             ],
-            on_select=lambda e: self._state.mutate_project(
-                lambda p: p.model_copy(
-                    update={"mode": cast(ProjectMode, e.control.value or "new")}
-                ),
-                label="Change mode",
-            ),
+            on_select=_on_mode_select,
         )
         scale_dd = ft.Dropdown(
             label=t("setup.unit_scale"),
@@ -250,12 +266,7 @@ class ProjectSetupView:
                 ft.DropdownOption(key=s, text=t(f"scale.{s}"))
                 for s in ("ones", "thousands", "millions", "billions")
             ],
-            on_select=lambda e: self._state.mutate_project(
-                lambda p: p.model_copy(
-                    update={"unit_scale": cast(UnitScale, e.control.value or "ones")}
-                ),
-                label="Change unit scale",
-            ),
+            on_select=_on_scale_select,
         )
 
         def _int_handler(setter: Callable[[int], None]) -> Callable[[ft.Event[ft.TextField]], None]:
@@ -299,6 +310,7 @@ class ProjectSetupView:
         util_values = [0.0] * proj.horizon.construction_periods + [
             u * 100.0 for u in proj.horizon.capacity_utilization
         ]
+        self._grid = self._new_grid()
         self._grid.set_data(
             headers=self._period_headers(),
             rows=[
@@ -489,6 +501,7 @@ class ProjectSetupView:
             * 100.0
             for idx in range(proj.horizon.total_periods)
         ]
+        self._grid = self._new_grid()
         self._grid.set_data(
             headers=self._period_headers(),
             rows=[
@@ -550,7 +563,14 @@ class ProjectSetupView:
     def update_state(self) -> None:
         """Refresh view contents for `setup` or `currency`."""
         self.control.bgcolor = self._state.tokens.app_bg
-        if self._state.selected_node_id == "currency":
-            self._body.controls = self._build_currency_body()
-        else:
-            self._body.controls = self._build_setup_body()
+        children = (
+            self._build_currency_body()
+            if self._state.selected_node_id == "currency"
+            else self._build_setup_body()
+        )
+        self.control.content = ft.Column(
+            spacing=16,
+            scroll=ft.ScrollMode.AUTO,
+            expand=True,
+            controls=children,
+        )

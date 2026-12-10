@@ -387,5 +387,10 @@
   "dialog.export.pdf_desc": "Compact single-page UNIDO executive indicator summary via fpdf2.",
   "dialog.export.json_desc": "Full editable project definition (.cmf.json) with schema versioning.",
   "dialog.export.download_btn": "Download",
-  "dialog.export.done": "Export ready: {fmt}"
+  "dialog.export.done": "Export ready: {fmt}",
+  "topbar.about_tooltip": "About TOP",
+  "dialog.about.title": "About TOP",
+  "dialog.about.tagline": "Client-Side Project Economic Feasibility Study (UNIDO COMFAR III)",
+  "dialog.about.desc": "TOP (توجیه طرح اقتصادی) performs full UNIDO-compliant financial & economic appraisals—including 11+1 schedules, IRR/NPV/WACC, risk sensitivity, and offline Excel/HTML/PDF reporting—entirely locally in your browser or desktop.",
+  "dialog.about.version": "Version {version}"
 }

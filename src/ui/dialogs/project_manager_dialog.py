@@ -19,6 +19,7 @@ from core.storage import (
     serialize_template,
 )
 from ui.state.app_state import AppState
+from ui.theme import get_logo_asset
 from ui.utils import download_bytes
 
 
@@ -299,7 +300,20 @@ def open_project_manager_dialog(
         modal=True,
         scrollable=True,
         bgcolor=tokens.surface,
-        title=ft.Text(t("dialog.pm.title"), color=tokens.text_primary, weight=ft.FontWeight.BOLD),
+        title=ft.Row(
+            spacing=8,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            controls=[
+                ft.Image(
+                    src=get_logo_asset("mark", state.theme_mode),
+                    width=26,
+                    height=26,
+                    fit=ft.BoxFit.CONTAIN,
+                    semantics_label="TOP Logo",
+                ),
+                ft.Text(t("dialog.pm.title"), color=tokens.text_primary, weight=ft.FontWeight.BOLD),
+            ],
+        ),
         content=ft.Container(
             width=560,
             content=ft.Column(

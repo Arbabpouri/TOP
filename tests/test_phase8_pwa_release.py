@@ -300,6 +300,10 @@ def test_web_build_postprocess_generates_offline_sw_and_patches_html(tmp_path: P
     assert 'pyodideUrl: "./pyodide/pyodide.mjs"' in html
     assert '<meta name="theme-color" content="#1E3A5F">' in html
     assert "<title>TOP — توجیه اقتصادی پروژه</title>" in html
+    assert 'id="top-loader-style"' in html
+    assert 'id="top-loader"' in html
+    assert "@keyframes topPulse" in html
+    assert 'id="top-pwa-loader-script"' in html
     assert 'id="top-pwa-sw-register"' in html
     assert 'register("flutter_service_worker.js")' in html
 
@@ -310,6 +314,48 @@ def test_web_build_postprocess_generates_offline_sw_and_patches_html(tmp_path: P
     assert "canvaskit/canvaskit.wasm" in sw
     assert "fonts/Vazirmatn-Regular.ttf" in sw
     assert "caches.match(" in sw
+
+
+def test_worker_blob_download_returns_false_without_document() -> None:
+    """Confirm Web Worker environments without `document` fall back cleanly to FilePicker."""
+    from ui.utils.download import trigger_browser_blob_download
+
+    class _WorkerJS:
+        pass
+
+    assert (
+        trigger_browser_blob_download(
+            "out.html", b"<h1>ok</h1>", "text/html", js_module=_WorkerJS()
+        )
+        is False
+    )
+
+
+def test_pdf_and_html_export_persian_and_helvetica_fallback() -> None:
+    """Verify PDF summary never crashes without TTF or with Persian text."""
+    from core.export import html_pdf_reporter
+
+    proj = load_demo_project("demo_industrial")
+    proj.name = BilingualText(en="طرح صنعتی آزمایشی — تست", fa="طرح صنعتی آزمایشی")
+
+    orig_bundled = html_pdf_reporter._BUNDLED_FONT
+    orig_assets = html_pdf_reporter._ASSETS_FONT
+    try:
+        html_pdf_reporter._BUNDLED_FONT = Path("/nonexistent/font.ttf")
+        html_pdf_reporter._ASSETS_FONT = Path("/nonexistent/font.ttf")
+        pdf_fallback = html_pdf_reporter.generate_summary_pdf_bytes(proj, language="fa")
+        assert pdf_fallback.startswith(b"%PDF")
+    finally:
+        html_pdf_reporter._BUNDLED_FONT = orig_bundled
+        html_pdf_reporter._ASSETS_FONT = orig_assets
+
+    pdf_ttf = html_pdf_reporter.generate_summary_pdf_bytes(proj, language="fa")
+    html_bytes = html_pdf_reporter.generate_html_report_bytes(
+        proj, language="fa", persian_digits=True
+    )
+    assert pdf_ttf.startswith(b"%PDF")
+    assert b"@font-face" in html_bytes
+    assert b"window.print()" in html_bytes
 
 
 def test_release_version_consistency() -> None:

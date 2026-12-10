@@ -4,6 +4,9 @@ All notable changes to **TOP** are documented here. Format: [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Fixed & Added
+- Fixed browser downloads in Pyodide Web Worker (`src/ui/utils/download.py` falling back cleanly to `ft.FilePicker.save_file`), fixed `FPDFUnicodeEncodingException` & bundled `Vazirmatn-Regular.ttf` inside `src/core/export/` (`src/core/export/html_pdf_reporter.py`) with offline HTML `@font-face` support, fixed toast order & error surfacing in `ExportDialog`, added pulsing-logo PWA bootstrap loader with live download progress in `scripts/build_web.py`, and integrated TOP brand logo assets across UI/PWA (`assets/logo/`, `about_dialog.py`).
+
 ## [1.0.0] - 2026-12-10
 
 ### Added

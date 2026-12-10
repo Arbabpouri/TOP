@@ -54,7 +54,7 @@ _PRECACHE_EXACT: tuple[str, ...] = (
     "pyodide/python_stdlib.zip",
     "pyodide/pyodide-lock.json",
 )
-_PRECACHE_DIRS: tuple[str, ...] = ("fonts", "icons", "splash/img")
+_PRECACHE_DIRS: tuple[str, ...] = ("fonts", "icons", "logo", "splash/img")
 
 _SW_REGISTRATION_SNIPPET = """  <script id="top-pwa-sw-register">
     if ("serviceWorker" in navigator) {
@@ -167,8 +167,345 @@ def build_service_worker_source(web_dir: Path, app_version: str) -> str:
     )
 
 
-def patch_index_html(index_html: str) -> str:
-    """Patch generated `index.html` for subpath CanvasKit, PWA metadata, and SW."""
+_DEFAULT_EXPECTED_BYTES = 28 * 1024 * 1024
+
+
+def _estimate_startup_bytes(web_dir: Path) -> int:
+    """Estimate initial startup transfer bytes from core files present in `web_dir`."""
+    startup_paths = (
+        "main.dart.js",
+        "canvaskit/chromium/canvaskit.js",
+        "canvaskit/chromium/canvaskit.wasm",
+        "canvaskit/canvaskit.js",
+        "canvaskit/canvaskit.wasm",
+        "pyodide/pyodide.asm.mjs",
+        "pyodide/pyodide.asm.wasm",
+        "pyodide/python_stdlib.zip",
+        "assets/app/app.zip",
+    )
+    total = 0
+    for rel in startup_paths:
+        target = web_dir / rel
+        if target.is_file():
+            total += target.stat().st_size
+    return total if total > 0 else _DEFAULT_EXPECTED_BYTES
+
+
+def _build_loader_snippets(expected_bytes: int) -> tuple[str, str]:
+    """Build `<head>` CSS + `<body>` pulsing-logo PWA download loader snippets."""
+    head_css = """  <style id="top-loader-style">
+    #splash { display: none !important; }
+    #top-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 24px;
+      background: #F4F6F9;
+      color: #0F172A;
+      font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+      text-align: center;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    @media (prefers-color-scheme: dark) {
+      #top-loader {
+        background: #0F172A;
+        color: #F8FAFC;
+      }
+      #top-loader .top-loader-sub { color: #94A3B8; }
+      #top-loader .top-loader-track { background: #1E293B; }
+    }
+    #top-loader.top-loader-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .top-logo-wrap {
+      position: relative;
+      width: 152px;
+      height: 196px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .top-logo-ring {
+      position: absolute;
+      width: 112px;
+      height: 112px;
+      top: 4px;
+      border-radius: 999px;
+      border: 2px solid #14B8A6;
+      animation: topRingPulse 1.8s ease-out infinite;
+    }
+    .top-loader-logo {
+      max-width: 144px;
+      max-height: 188px;
+      object-fit: contain;
+      animation: topPulse 1.8s ease-in-out infinite;
+      filter: drop-shadow(0 8px 20px rgba(30, 58, 95, 0.16));
+    }
+    @keyframes topPulse {
+      0%, 100% { transform: scale(0.96); }
+      50% { transform: scale(1.07); }
+    }
+    @keyframes topRingPulse {
+      0% { transform: scale(0.94); opacity: 0.65; }
+      75%, 100% { transform: scale(1.34); opacity: 0; }
+    }
+    .top-loader-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .top-loader-sub {
+      font-size: 12px;
+      color: #475569;
+      margin-top: -10px;
+    }
+    .top-loader-track {
+      width: min(340px, 84vw);
+      height: 8px;
+      background: #CBD5E1;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .top-loader-fill {
+      width: 6%;
+      height: 100%;
+      background: linear-gradient(90deg, #1E3A5F, #14B8A6);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .top-loader-status {
+      font-size: 13px;
+      font-weight: 600;
+      direction: rtl;
+    }
+    .top-loader-stats {
+      font-size: 12px;
+      color: #64748B;
+      font-variant-numeric: tabular-nums;
+      direction: rtl;
+    }
+  </style>"""
+
+    body_html = f"""  <div id="top-loader" role="status" aria-live="polite">
+    <div class="top-logo-wrap">
+      <div class="top-logo-ring"></div>
+      <picture>
+        <source srcset="logo/top_wordmark_dark.png" media="(prefers-color-scheme: dark)" />
+        <img class="top-loader-logo" src="logo/top_wordmark_light.png" alt="TOP Logo" />
+      </picture>
+    </div>
+    <div class="top-loader-title">TOP — توجیه اقتصادی پروژه</div>
+    <div class="top-loader-sub">UNIDO COMFAR III WebAssembly</div>
+    <div class="top-loader-track">
+      <div id="top-loader-fill" class="top-loader-fill"></div>
+    </div>
+    <div id="top-loader-status" class="top-loader-status">
+      در حال بارگذاری موتور گرافیکی و رابط کاربری...
+    </div>
+    <div id="top-loader-stats" class="top-loader-stats">
+      \u06f0.\u06f0 مگابایت دریافت شده • \u06f0\u066a
+    </div>
+  </div>
+  <script id="top-pwa-loader-script">
+    (function () {{
+      var expectedTotal = {expected_bytes};
+      var seenUrls = Object.create(null);
+      var streamBytes = Object.create(null);
+      var completedBytes = 0;
+      var stagePct = 6;
+      var flutterReady = false;
+      var appMounted = false;
+      var loaderEl = document.getElementById("top-loader");
+      var fillEl = document.getElementById("top-loader-fill");
+      var statusEl = document.getElementById("top-loader-status");
+      var statsEl = document.getElementById("top-loader-stats");
+
+      function toPersianDigits(text) {{
+        var map = [
+          "\\u06f0", "\\u06f1", "\\u06f2", "\\u06f3", "\\u06f4",
+          "\\u06f5", "\\u06f6", "\\u06f7", "\\u06f8", "\\u06f9"
+        ];
+        return String(text).replace(/[0-9]/g, function (d) {{ return map[Number(d)]; }});
+      }}
+
+      function totalDownloadedBytes() {{
+        var inFlight = 0;
+        for (var k in streamBytes) {{
+          if (Object.prototype.hasOwnProperty.call(streamBytes, k)) {{
+            inFlight += streamBytes[k];
+          }}
+        }}
+        return Math.max(completedBytes, inFlight);
+      }}
+
+      function renderProgress() {{
+        if (!loaderEl) return;
+        var dl = totalDownloadedBytes();
+        var denom = Math.max(expectedTotal, dl > 0 ? dl * 1.05 : expectedTotal);
+        var bytePct = Math.min(88, Math.round((dl / denom) * 100));
+        var pct = appMounted ? 100 : Math.max(stagePct, bytePct);
+        if (fillEl) fillEl.style.width = pct + "%";
+        if (statusEl) {{
+          if (appMounted) {{
+            statusEl.textContent = "برنامه آماده است!";
+          }} else if (flutterReady) {{
+            statusEl.textContent = "در حال دریافت و اجرای هسته پایتون (Pyodide WASM)...";
+          }} else {{
+            statusEl.textContent = "در حال بارگذاری موتور گرافیکی و فایل‌های برنامه...";
+          }}
+        }}
+        if (statsEl) {{
+          var dlMb = (dl / (1024 * 1024)).toFixed(1);
+          var totMb = (denom / (1024 * 1024)).toFixed(1);
+          var msg = dlMb + " از ~" + totMb + " مگابایت دریافت شد • " + pct + "%";
+          statsEl.textContent = toPersianDigits(msg);
+        }}
+      }}
+
+      function recordCompleted(url, size) {{
+        if (!url || !size || size <= 0 || seenUrls[url]) return;
+        seenUrls[url] = size;
+        completedBytes += size;
+        delete streamBytes[url];
+        renderProgress();
+      }}
+
+      if (typeof PerformanceObserver !== "undefined") {{
+        try {{
+          var perfObs = new PerformanceObserver(function (list) {{
+            var entries = list.getEntries();
+            for (var i = 0; i < entries.length; i++) {{
+              var e = entries[i];
+              var sz = e.transferSize || e.encodedBodySize || e.decodedBodySize || 0;
+              recordCompleted(e.name, sz);
+            }}
+          }});
+          perfObs.observe({{ type: "resource", buffered: true }});
+        }} catch (_err) {{}}
+      }}
+
+      if (typeof BroadcastChannel !== "undefined") {{
+        try {{
+          var bc = new BroadcastChannel("top-pwa-progress");
+          bc.onmessage = function (ev) {{
+            if (ev && ev.data && ev.data.url && ev.data.bytes) {{
+              recordCompleted(ev.data.url, ev.data.bytes);
+            }}
+          }};
+        }} catch (_err) {{}}
+      }}
+
+      var origFetch = window.fetch;
+      if (typeof origFetch === "function") {{
+        window.fetch = function (input, init) {{
+          var reqUrl = typeof input === "string" ? input : (input && input.url) || "";
+          return origFetch.call(window, input, init).then(function (res) {{
+            if (!res || !res.ok || !res.body) return res;
+            var lenHeader = Number(res.headers.get("content-length") || 0);
+            if (lenHeader > 0 && reqUrl) {{
+              var loaded = 0;
+              var reader = res.body.getReader();
+              var tracked = new ReadableStream({{
+                start: function (controller) {{
+                  function pump() {{
+                    reader.read().then(function (step) {{
+                      if (step.done) {{
+                        recordCompleted(reqUrl, loaded || lenHeader);
+                        controller.close();
+                        return;
+                      }}
+                      loaded += step.value.byteLength;
+                      streamBytes[reqUrl] = loaded;
+                      renderProgress();
+                      controller.enqueue(step.value);
+                      pump();
+                    }}).catch(function (err) {{ controller.error(err); }});
+                  }}
+                  pump();
+                }}
+              }});
+              return new Response(tracked, {{
+                status: res.status,
+                statusText: res.statusText,
+                headers: res.headers
+              }});
+            }}
+            return res;
+          }});
+        }};
+      }}
+
+      function hideLoader() {{
+        if (appMounted) return;
+        appMounted = true;
+        stagePct = 100;
+        renderProgress();
+        if (loaderEl) {{
+          setTimeout(function () {{
+            loaderEl.classList.add("top-loader-hidden");
+            setTimeout(function () {{
+              if (loaderEl && loaderEl.parentNode) loaderEl.parentNode.removeChild(loaderEl);
+            }}, 400);
+          }}, 180);
+        }}
+      }}
+
+      if (window.flet && window.flet.flutterAppLoaded) {{
+        window.flet.flutterAppLoaded.then(function () {{
+          flutterReady = true;
+          stagePct = Math.max(stagePct, 48);
+          renderProgress();
+        }});
+      }}
+
+      var ticker = setInterval(function () {{
+        if (appMounted) {{
+          clearInterval(ticker);
+          return;
+        }}
+        if (document.title && document.title.indexOf("UNIDO COMFAR III") !== -1) {{
+          clearInterval(ticker);
+          hideLoader();
+          return;
+        }}
+        var limit = flutterReady ? 94 : 44;
+        if (stagePct < limit) {{
+          stagePct += flutterReady ? 2 : 1;
+          renderProgress();
+        }}
+      }}, 350);
+
+      var titleEl = document.querySelector("title");
+      if (titleEl && typeof MutationObserver !== "undefined") {{
+        var titleObs = new MutationObserver(function () {{
+          if (document.title && document.title.indexOf("UNIDO COMFAR III") !== -1) {{
+            titleObs.disconnect();
+            clearInterval(ticker);
+            hideLoader();
+          }}
+        }});
+        titleObs.observe(titleEl, {{ childList: true, characterData: true, subtree: true }});
+      }}
+
+      setTimeout(function () {{
+        clearInterval(ticker);
+        hideLoader();
+      }}, 45000);
+      renderProgress();
+    }})();
+  </script>"""
+    return head_css, body_html
+
+
+def patch_index_html(index_html: str, *, expected_bytes: int = _DEFAULT_EXPECTED_BYTES) -> str:
+    """Patch generated `index.html` for subpath CanvasKit, PWA metadata, pulsing loader, and SW."""
     patched = index_html
 
     # Ensure relative CanvasKit and local Pyodide paths resolve cleanly under `<base href="/TOP/">`.
@@ -199,6 +536,17 @@ def patch_index_html(index_html: str) -> str:
         patched,
         count=1,
     )
+
+    head_css, body_loader = _build_loader_snippets(expected_bytes)
+    if 'id="top-loader-style"' not in patched and "</head>" in patched:
+        patched = patched.replace("</head>", f"{head_css}\n</head>", 1)
+    if 'id="top-loader"' not in patched:
+        patched = re.sub(
+            r"<body[^>]*>",
+            lambda m: f"{m.group(0)}\n{body_loader}",
+            patched,
+            count=1,
+        )
 
     if 'id="top-pwa-sw-register"' not in patched:
         patched = patched.replace("</body>", f"{_SW_REGISTRATION_SNIPPET}\n</body>", 1)
@@ -254,10 +602,14 @@ def postprocess_web_build(
         encoding="utf-8",
     )
 
+    expected_bytes = _estimate_startup_bytes(web_dir)
     index_path = web_dir / "index.html"
     if index_path.is_file():
         index_path.write_text(
-            patch_index_html(index_path.read_text(encoding="utf-8")),
+            patch_index_html(
+                index_path.read_text(encoding="utf-8"),
+                expected_bytes=expected_bytes,
+            ),
             encoding="utf-8",
         )
 
@@ -291,7 +643,7 @@ def measure_bundle_sizes(web_dir: Path = DEFAULT_BUILD_DIR) -> dict[str, object]
             bucket_bytes["canvaskit"] += size
         elif rel.startswith("pyodide/"):
             bucket_bytes["pyodide"] += size
-        elif rel.startswith(("assets/", "fonts/", "icons/", "splash/")):
+        elif rel.startswith(("assets/", "fonts/", "icons/", "logo/", "splash/")):
             bucket_bytes["app_assets"] += size
         elif rel.endswith(".wasm"):
             bucket_bytes["flutter_wasm"] += size

@@ -22,10 +22,11 @@ Small, logical commits; body explains *why* when non-obvious.
 - CI (`ruff`, `mypy core`, `pytest`) must be green.
 - Squash or merge-commit is chosen by the user; the agent does not merge unless told.
 
-## Per-phase bookkeeping (required in the phase's branch)
-1. Update status in `phases/README.md`.
+## Per-phase & per-feature bookkeeping (required in the work branch)
+1. Update status in `phases/README.md` (when completing or updating a phase).
 2. Add entry under `[Unreleased]` in `CHANGELOG.md`.
-3. Update relevant `docs/` pages.
+3. **Feature & User Documentation (`docs/`):** Whenever any new feature, workflow, UI screen, module, or export is added, add or update its documentation in `docs/` if needed (including bilingual `docs/guide/en/` + `docs/guide/fa/` pages and `docs/user_guide_{en,fa}.md`, plus updated screenshots in `docs/images/` whenever UI or user-facing workflows change).
+4. **Bilingual README (`README.md` & `README.fa.md`):** Whenever a user-facing feature, capability, supported template/export, architecture change, or milestone is added, mention/update it in `README.md` (English default) and `README.fa.md` (Persian) if necessary so the repository landing pages stay accurate and synchronized.
 
 ## Agent conduct
 - Do not push, open PRs, merge, or tag unless the user asks. Commit locally on the phase branch and report.

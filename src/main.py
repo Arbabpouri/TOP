@@ -14,7 +14,7 @@ from core.domain import Project
 from core.storage import StorageError, get_repository
 from i18n.manager import format_jalali_date, format_number, format_period_year
 from ui.components import ModeSwitcher, NavTree, StatusBar, TopBar
-from ui.dialogs import open_export_dialog, open_project_manager_dialog
+from ui.dialogs import open_about_dialog, open_export_dialog, open_project_manager_dialog
 from ui.state.app_state import (
     PREF_CALENDAR,
     PREF_LANGUAGE,
@@ -338,6 +338,9 @@ async def main(page: ft.Page) -> None:
             ),
         )
 
+    def handle_open_about(_event: ft.Event[ft.Container]) -> None:
+        open_about_dialog(page, state, version=__version__)
+
     def handle_open_export(_event: ft.Event[ft.TextButton]) -> None:
         open_export_dialog(page, state)
 
@@ -381,6 +384,7 @@ async def main(page: ft.Page) -> None:
     top_bar = TopBar(
         state,
         on_open_drawer=handle_open_drawer,
+        on_open_about=handle_open_about,
         on_open_projects=handle_open_projects,
         on_open_export=handle_open_export,
         on_undo=handle_undo,

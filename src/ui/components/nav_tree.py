@@ -11,6 +11,7 @@ from core.domain import BilingualText, DirectDriver, DriverType, NodeGroup, Tree
 from ui.dialogs.custom_node_dialog import open_custom_node_dialog
 from ui.state.app_state import AppState, NavGroup, NavNode
 from ui.state.undo import find_tree_node
+from ui.theme import get_logo_asset
 
 _ICON_MAP: dict[str, ft.IconData] = {
     "tune": ft.Icons.TUNE,
@@ -519,11 +520,25 @@ class NavTree:
             ft.Container(
                 padding=ft.Padding.symmetric(horizontal=16, vertical=14),
                 border=ft.Border(bottom=ft.BorderSide(1, tokens.grid_border)),
-                content=ft.Text(
-                    value=t("app.drawer_title"),
-                    size=15,
-                    weight=ft.FontWeight.BOLD,
-                    color=tokens.text_primary,
+                content=ft.Row(
+                    spacing=10,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    controls=[
+                        ft.Image(
+                            src=get_logo_asset("mark", self._state.theme_mode),
+                            width=28,
+                            height=28,
+                            fit=ft.BoxFit.CONTAIN,
+                            semantics_label="TOP Logo",
+                        ),
+                        ft.Text(
+                            value=t("app.drawer_title"),
+                            size=15,
+                            weight=ft.FontWeight.BOLD,
+                            color=tokens.text_primary,
+                            expand=True,
+                        ),
+                    ],
                 ),
             )
         ]

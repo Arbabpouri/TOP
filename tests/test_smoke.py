@@ -7,7 +7,7 @@ import core
 
 
 def test_version() -> None:
-    assert core.__version__ == "0.0.1"
+    assert core.__version__ == "1.0.0"
 
 
 def test_core_does_not_import_flet() -> None:

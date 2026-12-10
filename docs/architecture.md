@@ -50,7 +50,13 @@ See repository `README.md` and `.agents/AGENT_INDEX.md`. Source lives in `src/` 
 - `src/ui/components/`: `SpreadsheetGrid` (sticky item column, right-aligned localized numerals, row tools, TSV paste/copy), `NodeInspector` (driver modes, currency, depreciation, useful life, variable share), `NavTree` (10 modules + analytical tree CRUD toolbar), `TopBar` (Projects dialog, Undo/Redo, dirty flag), and `StatusBar` (save state / storage error surface).
 - `src/ui/views/` & `src/ui/dialogs/`: `ProjectSetupView`, `DataInputView`, `TaxesDiscountView` (with WACC helper), `open_project_manager_dialog`, `open_custom_node_dialog`, `open_loan_wizard_dialog`, and `open_paste_tsv_dialog`.
 
+### Phase 5 results workspace, KPI ribbon & schedule viewer (`src/ui/`)
+- `src/ui/state/app_state.py`: Calculate-mode wiring (`run_calculation`, `calc_state` stale/error tracking, Constant/Current price basis re-calculation, Financial/Economic toggle).
+- `src/ui/components/kpi_ribbon.py`: responsive KPI summary cards (`build_kpi_card_specs`, `format_scaled_money`, `scale_divisor`) supporting `unit_scale` and EN/FA formatting.
+- `src/ui/views/results_view.py`: read-only sticky-column viewer for all 11 UNIDO schedules plus `economic_analysis`, stale/imbalance/liquidity banners, schedule TSV export (`schedule_to_tsv`), Gregorian/Jalali period headers, and `unit_scale` formatting.
+- `src/ui/components/status_bar.py`: calc-state (`up_to_date` / `stale` / `error` / `idle`) and balance verification indicators alongside storage state.
+
 ## Dependency policy
 Pyodide-safe runtime dependencies only (see `.agents/rules/01_architecture_and_wasm.md`). Approved: `flet`, `pydantic`, `openpyxl`, `fpdf2`, `jdatetime`.
 
-_Updated through Phase 4._
+_Updated through Phase 5._

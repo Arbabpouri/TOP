@@ -14,7 +14,7 @@
 - Every phase/update lives on its **own branch** from `develop`; never commit directly to `main` or `develop`.
 - `src/core/` never imports `flet`; no SciPy/NumPy/Matplotlib/WeasyPrint at runtime (Pyodide-safe only).
 - Balance sheet must balance every period (`AccountingImbalanceError`).
-- Conventional Commits; PR checklist; update `phases/README.md`, `CHANGELOG.md`, `docs/`.
+- Conventional Commits; PR checklist; update `phases/README.md`, `CHANGELOG.md`, `docs/` (including EN/FA feature docs and screenshots when UI changes), and `README.md` / `README.fa.md` when a new feature warrants mentioning.
 - Deployment: only the static **web** build to GitHub Pages. No native builds yet.
 
 ## Map

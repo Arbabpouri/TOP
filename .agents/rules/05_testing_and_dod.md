@@ -21,7 +21,8 @@ All must pass. From Phase 8 (and whenever UI/deploy changes): `uv run flet build
 - [ ] Work on dedicated `feat/phase-XX-*` branch from `develop`
 - [ ] Lint, format, type-check, tests all green
 - [ ] No forbidden dependency introduced; `core/` has zero `flet` imports
-- [ ] Docs + `CHANGELOG.md` + `phases/README.md` updated
+- [ ] Docs (`docs/`, EN & FA user guides + screenshots if UI changed) + `CHANGELOG.md` + `phases/README.md` updated
+- [ ] `README.md` and `README.fa.md` updated if the new feature or change affects user-facing capabilities, setup, or project overview
 - [ ] Conventional Commits used
 - [ ] Web build still succeeds (when app code exists)
 - [ ] Summary reported to user; agent STOPS and waits for next instruction

@@ -16,6 +16,7 @@ from i18n.manager import (
 )
 from ui.components.kpi_ribbon import KPIRibbon, scale_divisor
 from ui.state.app_state import AppState
+from ui.theme import get_logo_asset
 
 ORDERED_SCHEDULE_IDS: tuple[str, ...] = (
     "total_investment",
@@ -443,42 +444,56 @@ class ResultsView:
             if self._state.calc_state == "idle":
                 controls.append(
                     ft.Container(
-                        padding=24,
-                        border_radius=8,
+                        padding=28,
+                        border_radius=10,
                         bgcolor=tokens.surface,
                         border=ft.Border.all(1, tokens.grid_border),
-                        content=ft.Column(
-                            spacing=12,
+                        content=ft.Row(
+                            spacing=24,
+                            wrap=True,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
                             controls=[
-                                ft.Row(
-                                    spacing=10,
+                                ft.Image(
+                                    src=get_logo_asset("wordmark", self._state.theme_mode),
+                                    height=145,
+                                    fit=ft.BoxFit.CONTAIN,
+                                    semantics_label="TOP Logo",
+                                ),
+                                ft.Column(
+                                    spacing=12,
+                                    expand=True,
                                     controls=[
-                                        ft.Icon(
-                                            ft.Icons.CALCULATE_OUTLINED,
-                                            size=26,
-                                            color=tokens.primary,
+                                        ft.Row(
+                                            spacing=8,
+                                            controls=[
+                                                ft.Icon(
+                                                    ft.Icons.CALCULATE_OUTLINED,
+                                                    size=22,
+                                                    color=tokens.primary,
+                                                ),
+                                                ft.Text(
+                                                    t("results.idle_title"),
+                                                    size=18,
+                                                    weight=ft.FontWeight.BOLD,
+                                                    color=tokens.text_primary,
+                                                ),
+                                            ],
                                         ),
                                         ft.Text(
-                                            t("results.idle_title"),
-                                            size=18,
-                                            weight=ft.FontWeight.BOLD,
-                                            color=tokens.text_primary,
+                                            t("results.idle_desc"),
+                                            size=13,
+                                            color=tokens.text_secondary,
+                                        ),
+                                        ft.FilledButton(
+                                            content=t("results.run_now"),
+                                            icon=ft.Icons.PLAY_ARROW,
+                                            on_click=_recalc,
+                                            style=ft.ButtonStyle(
+                                                bgcolor=tokens.action_accent,
+                                                color=tokens.on_primary,
+                                            ),
                                         ),
                                     ],
-                                ),
-                                ft.Text(
-                                    t("results.idle_desc"),
-                                    size=13,
-                                    color=tokens.text_secondary,
-                                ),
-                                ft.FilledButton(
-                                    content=t("results.run_now"),
-                                    icon=ft.Icons.PLAY_ARROW,
-                                    on_click=_recalc,
-                                    style=ft.ButtonStyle(
-                                        bgcolor=tokens.action_accent,
-                                        color=tokens.on_primary,
-                                    ),
                                 ),
                             ],
                         ),

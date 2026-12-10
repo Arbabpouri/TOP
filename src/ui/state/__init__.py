@@ -1,6 +1,13 @@
 """Observable UI state and Undo/row-tool helpers."""
 
-from ui.state.app_state import AppMode, AppState, NavGroup, NavNode, compute_module_statuses
+from ui.state.app_state import (
+    AppMode,
+    AppState,
+    CalcState,
+    NavGroup,
+    NavNode,
+    compute_module_statuses,
+)
 from ui.state.undo import (
     UndoManager,
     add_tree_node,
@@ -24,6 +31,7 @@ from ui.state.undo import (
 __all__ = [
     "AppMode",
     "AppState",
+    "CalcState",
     "NavGroup",
     "NavNode",
     "UndoManager",

@@ -387,5 +387,10 @@
   "dialog.export.pdf_desc": "خلاصه یک‌صفحه‌ای شاخص‌های کلیدی و ترازنامه با کتابخانه fpdf2.",
   "dialog.export.json_desc": "فایل کامل پروژه (.cmf.json) جهت ذخیره و اشتراک‌گذاری.",
   "dialog.export.download_btn": "دانلود",
-  "dialog.export.done": "خروجی آماده شد: {fmt}"
+  "dialog.export.done": "خروجی آماده شد: {fmt}",
+  "topbar.about_tooltip": "درباره نرم‌افزار تاپ",
+  "dialog.about.title": "درباره تاپ (TOP)",
+  "dialog.about.tagline": "نرم‌افزار توجیه اقتصادی پروژه مطابق استاندارد UNIDO COMFAR III",
+  "dialog.about.desc": "تاپ (TOP) امکان تدوین کامل طرح توجیهی فنی، مالی و اقتصادی را همراه با هر ۱۱+۱ جدول استاندارد یونیدو، شاخص‌های NPV/IRR/WACC، تحلیل حساسیت، سناریوها و خروجی اکسل/HTML/PDF به‌صورت کاملاً محلی و آفلاین فراهم می‌کند.",
+  "dialog.about.version": "نسخه {version}"
 }

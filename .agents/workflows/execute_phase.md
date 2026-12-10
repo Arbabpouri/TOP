@@ -13,7 +13,7 @@ Trigger: user says "Execute Phase X" / "فاز X را اجرا کن". Do **only*
 4. **Plan:** list the exact files from the phase spec; do not add scope.
 5. **Implement** in small steps, committing with Conventional Commits.
 6. **Test continuously:** ruff, mypy (core), pytest as per rule 05.
-7. **Docs & bookkeeping:** update `docs/`, `CHANGELOG.md [Unreleased]`, set the phase to `Completed` in `phases/README.md`.
+7. **Docs & bookkeeping:** add/update feature documentation in `docs/` (technical docs plus bilingual `docs/guide/{en,fa}/` & `docs/user_guide_{en,fa}.md` with screenshots if UI changed), update `README.md` and `README.fa.md` if necessary to reflect new user-facing features, add entry to `CHANGELOG.md [Unreleased]`, and update `phases/README.md`.
 8. **Final verification:** run every DoD item in the phase file; fix failures.
 9. **Report:** list files created/changed, test results, branch name, and the suggested PR title/body targeting `develop`. Do not push/merge unless asked.
 10. **STOP.** Ask which phase is next.

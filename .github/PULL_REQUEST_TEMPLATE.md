@@ -12,7 +12,7 @@
 - [ ] **WASM compatibility:** no forbidden dependency; `core/` has no `flet` import
 - [ ] **RTL check:** verified in EN and FA (if UI touched)
 - [ ] Web build (`flet build web`) succeeds (if app code exists)
-- [ ] Docs, `CHANGELOG.md`, `phases/README.md` updated
+- [ ] Feature docs (`docs/`, EN/FA guides + screenshots if UI changed), `README.md` / `README.fa.md` (if needed), `CHANGELOG.md`, and `phases/README.md` updated
 - [ ] Conventional Commits used
 
 ## Screenshots / notes

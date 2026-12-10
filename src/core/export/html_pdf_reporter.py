@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import base64
+import contextlib
 from collections.abc import Sequence
+from functools import lru_cache
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -57,7 +60,53 @@ _ORDERED_SCHEDULE_IDS: tuple[str, ...] = (
     "ratios_break_even",
     "economic_analysis",
 )
+_BUNDLED_FONT = Path(__file__).with_name("Vazirmatn-Regular.ttf")
 _ASSETS_FONT = Path(__file__).resolve().parents[3] / "assets" / "fonts" / "Vazirmatn-Regular.ttf"
+_ASSETS_LOGO_DIR = Path(__file__).resolve().parents[3] / "assets" / "logo"
+
+
+@lru_cache(maxsize=4)
+def _embedded_logo_data_uri(filename: str) -> str:
+    """Return an inline base64 PNG data URI for a brand logo asset if available."""
+    logo_path = _ASSETS_LOGO_DIR / filename
+    if not logo_path.is_file():
+        return ""
+    b64 = base64.b64encode(logo_path.read_bytes()).decode("ascii")
+    return f"data:image/png;base64,{b64}"
+
+
+def _resolve_font_path() -> Path | None:
+    if _BUNDLED_FONT.is_file():
+        return _BUNDLED_FONT
+    if _ASSETS_FONT.is_file():
+        return _ASSETS_FONT
+    return None
+
+
+@lru_cache(maxsize=1)
+def _embedded_font_face_css() -> str:
+    """Return an inline `@font-face` rule for offline HTML viewing when TTF exists."""
+    font_path = _resolve_font_path()
+    if font_path is None:
+        return ""
+    b64 = base64.b64encode(font_path.read_bytes()).decode("ascii")
+    return (
+        "@font-face {\n"
+        "  font-family: 'Vazirmatn';\n"
+        f"  src: url(data:font/ttf;base64,{b64}) format('truetype');\n"
+        "  font-weight: 100 900;\n"
+        "  font-style: normal;\n"
+        "  font-display: swap;\n"
+        "}\n"
+    )
+
+
+def _pdf_safe_text(text: str, *, allow_unicode: bool) -> str:
+    """Sanitize text when falling back to core PDF fonts (`Helvetica`, Latin-1 only)."""
+    if allow_unicode:
+        return text
+    normalized = text.replace("\u2014", "-").replace("\u2013", "-").replace("\u00b7", "|")
+    return normalized.encode("latin-1", errors="replace").decode("latin-1")
 
 
 def _fmt_num(
@@ -409,6 +458,14 @@ def generate_html_report(
         f"{project.horizon.construction_periods}C+{project.horizon.production_periods}P · "
         f"{res.price_basis}"
     )
+    logo_file = "top_wordmark_light.png" if is_fa else "top_mark.png"
+    logo_uri = _embedded_logo_data_uri(logo_file)
+    logo_height = "74px" if is_fa else "52px"
+    logo_html = (
+        f'<img class="cover-logo" src="{logo_uri}" alt="TOP" style="height:{logo_height};" />'
+        if logo_uri
+        else ""
+    )
 
     return f"""<!DOCTYPE html>
 <html lang="{language}" dir="{dir_attr}">
@@ -417,6 +474,7 @@ def generate_html_report(
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>{escape(title)} — UNIDO COMFAR III Report</title>
 <style>
+  {_embedded_font_face_css()}
   @page {{ size: A4 landscape; margin: 12mm; }}
   * {{ box-sizing: border-box; }}
   body {{
@@ -429,9 +487,13 @@ def generate_html_report(
     padding: 28px; border-radius: 10px; border: 1px solid #CBD5E1;
   }}
   .cover-header {{
-    display: flex; justify-content: space-between; align-items: center;
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
     border-bottom: 2px solid #1E3A5F; padding-bottom: 14px; margin-bottom: 18px;
   }}
+  .brand-header-group {{
+    display: flex; align-items: center; gap: 14px;
+  }}
+  .cover-logo {{ width: auto; object-fit: contain; flex-shrink: 0; }}
   h1 {{ margin: 0; font-size: 22px; color: #1E3A5F; }}
   h2 {{
     margin: 22px 0 10px; font-size: 16px; color: #1E3A5F;
@@ -479,9 +541,12 @@ def generate_html_report(
 <body>
 <div class="container">
   <div class="cover-header">
-    <div>
-      <h1>{escape(title)}</h1>
-      <p class="subtitle">{escape(subtitle)}</p>
+    <div class="brand-header-group">
+      {logo_html}
+      <div>
+        <h1>{escape(title)}</h1>
+        <p class="subtitle">{escape(subtitle)}</p>
+      </div>
     </div>
     <button class="print-btn no-print" onclick="window.print()">{escape(print_btn_label)}</button>
   </div>
@@ -553,22 +618,35 @@ def generate_summary_pdf_bytes(
     pdf.set_auto_page_break(auto=True, margin=14)
     pdf.add_page()
 
-    use_ttf = _ASSETS_FONT.exists()
-    if use_ttf:
-        pdf.add_font("Vazirmatn", "", str(_ASSETS_FONT))
+    logo_path = _ASSETS_LOGO_DIR / "top_mark.png"
+    if logo_path.is_file():
+        with contextlib.suppress(Exception):
+            pdf.image(str(logo_path), x=pdf.w - 28, y=10, w=15)
+
+    font_path = _resolve_font_path()
+    use_ttf = font_path is not None
+    if font_path is not None:
+        pdf.add_font("Vazirmatn", "", str(font_path))
         font_family = "Vazirmatn"
     else:
         font_family = "Helvetica"
 
+    title_txt = _pdf_safe_text(
+        project.name.en or project.name.fa or project.id, allow_unicode=use_ttf
+    )
     pdf.set_font(font_family, size=16)
-    pdf.cell(0, 10, project.name.en, new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 10, title_txt, new_x="LMARGIN", new_y="NEXT")
     pdf.set_font(font_family, size=10)
-    pdf.cell(
-        0,
-        6,
+    subtitle_txt = _pdf_safe_text(
         f"UNIDO COMFAR III Feasibility Summary | {ccy} ({project.unit_scale}) | "
         f"{project.horizon.construction_periods}C+{project.horizon.production_periods}P | "
         f"Price basis: {res.price_basis}",
+        allow_unicode=use_ttf,
+    )
+    pdf.cell(
+        0,
+        6,
+        subtitle_txt,
         new_x="LMARGIN",
         new_y="NEXT",
     )
@@ -613,8 +691,15 @@ def generate_summary_pdf_bytes(
         ),
     ]
     for lbl, val in rows:
-        pdf.cell(90, 7, lbl, border=1)
-        pdf.cell(90, 7, val, border=1, new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(90, 7, _pdf_safe_text(lbl, allow_unicode=use_ttf), border=1)
+        pdf.cell(
+            90,
+            7,
+            _pdf_safe_text(val, allow_unicode=use_ttf),
+            border=1,
+            new_x="LMARGIN",
+            new_y="NEXT",
+        )
 
     if language == "fa":
         pdf.ln(3)

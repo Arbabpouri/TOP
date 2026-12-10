@@ -8,6 +8,7 @@ from typing import Literal
 import flet as ft
 
 ThemeName = Literal["light", "dark"]
+LogoVariant = Literal["mark", "wordmark"]
 NodeStatus = Literal["empty", "populated", "valid", "warning", "error"]
 
 FONT_FAMILY_NAME = "Vazirmatn"
@@ -19,6 +20,18 @@ FONT_ASSETS: dict[str, str] = {
     "Vazirmatn-SemiBold": "fonts/Vazirmatn-SemiBold.ttf",
     "Vazirmatn-Bold": "fonts/Vazirmatn-Bold.ttf",
 }
+
+LOGO_ASSETS: dict[tuple[LogoVariant, ThemeName], str] = {
+    ("mark", "light"): "logo/top_mark.png",
+    ("mark", "dark"): "logo/top_mark_dark.png",
+    ("wordmark", "light"): "logo/top_wordmark_light.png",
+    ("wordmark", "dark"): "logo/top_wordmark_dark.png",
+}
+
+
+def get_logo_asset(variant: LogoVariant, theme_mode: ThemeName) -> str:
+    """Return the relative Flet asset path for the requested logo variant and theme."""
+    return LOGO_ASSETS[(variant, theme_mode)]
 
 
 @dataclass(frozen=True, slots=True)

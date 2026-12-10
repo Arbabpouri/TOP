@@ -18,7 +18,7 @@ uv run ruff check . && uv run ruff format --check .
 uv run mypy src/core
 uv run pytest --cov=src/core
 ```
-Update `CHANGELOG.md`, relevant `docs/`, and `phases/README.md`.
+Update `CHANGELOG.md`, relevant `docs/` pages (including EN/FA user guides and screenshots if UI changed), `README.md` / `README.fa.md` (when new user-facing features require it), and `phases/README.md`.
 
 ## Hard rules
 - `src/core/` must not import `flet`.

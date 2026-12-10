@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import flet as ft
 
 from core.export import (
@@ -11,6 +13,7 @@ from core.export import (
 )
 from core.storage import PROJECT_FILE_EXTENSION, serialize_project
 from ui.state.app_state import AppState
+from ui.theme import get_logo_asset
 from ui.utils import download_bytes
 
 
@@ -24,74 +27,89 @@ def open_export_dialog(page: ft.Page, state: AppState) -> None:
     persian = state.persian_digits
     stem = f"{proj.sector_id}_{proj.id[:8]}"
 
-    status_text = ft.Text(size=12, color=tokens.status_dots.valid, visible=False)
+    status_text = ft.Text(size=12, color=tokens.negative, visible=False)
+
+    async def _export_with(
+        *,
+        file_name: str,
+        mime_type: str,
+        dialog_title: str,
+        allowed_extensions: list[str],
+        toast_msg: str,
+        builder: Callable[[], bytes],
+    ) -> None:
+        status_text.visible = False
+        try:
+            payload = builder()
+            await download_bytes(
+                page,
+                file_name=file_name,
+                data=payload,
+                mime_type=mime_type,
+                dialog_title=dialog_title,
+                allowed_extensions=allowed_extensions,
+            )
+            page.pop_dialog()
+            state.notify_toast(toast_msg)
+        except Exception as exc:
+            status_text.value = str(exc)
+            status_text.visible = True
+            page.update()
 
     async def _export_excel(_e: ft.Event[ft.OutlinedButton]) -> None:
         res = state.calc_results if state.calc_state == "up_to_date" else None
-        payload = export_project_to_excel_bytes(
-            proj,
-            res,
-            language=lang,
-            calendar=cal,
-            persian_digits=persian,
-        )
-        await download_bytes(
-            page,
+        await _export_with(
             file_name=f"{stem}.xlsx",
-            data=payload,
             mime_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             dialog_title=t("dialog.export.excel"),
             allowed_extensions=["xlsx"],
+            toast_msg=t("dialog.export.done", fmt="Excel (.xlsx)"),
+            builder=lambda: export_project_to_excel_bytes(
+                proj,
+                res,
+                language=lang,
+                calendar=cal,
+                persian_digits=persian,
+            ),
         )
-        state.notify_toast(t("dialog.export.done", fmt="Excel (.xlsx)"))
-        page.pop_dialog()
 
     async def _export_html(_e: ft.Event[ft.OutlinedButton]) -> None:
         res = state.calc_results if state.calc_state == "up_to_date" else None
-        payload = generate_html_report_bytes(
-            proj,
-            res,
-            language=lang,
-            calendar=cal,
-            persian_digits=persian,
-        )
-        await download_bytes(
-            page,
+        await _export_with(
             file_name=f"{stem}_report.html",
-            data=payload,
             mime_type="text/html;charset=utf-8",
             dialog_title=t("dialog.export.html"),
             allowed_extensions=["html"],
+            toast_msg=t("dialog.export.done", fmt="HTML Report (.html)"),
+            builder=lambda: generate_html_report_bytes(
+                proj,
+                res,
+                language=lang,
+                calendar=cal,
+                persian_digits=persian,
+            ),
         )
-        state.notify_toast(t("dialog.export.done", fmt="HTML Report (.html)"))
-        page.pop_dialog()
 
     async def _export_pdf(_e: ft.Event[ft.OutlinedButton]) -> None:
         res = state.calc_results if state.calc_state == "up_to_date" else None
-        payload = generate_summary_pdf_bytes(proj, res, language=lang)
-        await download_bytes(
-            page,
+        await _export_with(
             file_name=f"{stem}_summary.pdf",
-            data=payload,
             mime_type="application/pdf",
             dialog_title=t("dialog.export.pdf"),
             allowed_extensions=["pdf"],
+            toast_msg=t("dialog.export.done", fmt="PDF Summary (.pdf)"),
+            builder=lambda: generate_summary_pdf_bytes(proj, res, language=lang),
         )
-        state.notify_toast(t("dialog.export.done", fmt="PDF Summary (.pdf)"))
-        page.pop_dialog()
 
     async def _export_json(_e: ft.Event[ft.OutlinedButton]) -> None:
-        payload = serialize_project(proj).encode("utf-8")
-        await download_bytes(
-            page,
+        await _export_with(
             file_name=f"{stem}{PROJECT_FILE_EXTENSION}",
-            data=payload,
             mime_type="application/json;charset=utf-8",
             dialog_title=t("dialog.pm.export"),
             allowed_extensions=["json"],
+            toast_msg=t("dialog.pm.exported"),
+            builder=lambda: serialize_project(proj).encode("utf-8"),
         )
-        state.notify_toast(t("dialog.pm.exported"))
-        page.pop_dialog()
 
     def _option_row(
         title_key: str,
@@ -150,10 +168,23 @@ def open_export_dialog(page: ft.Page, state: AppState) -> None:
         modal=True,
         scrollable=True,
         bgcolor=tokens.surface,
-        title=ft.Text(
-            t("dialog.export.title"),
-            color=tokens.text_primary,
-            weight=ft.FontWeight.BOLD,
+        title=ft.Row(
+            spacing=8,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            controls=[
+                ft.Image(
+                    src=get_logo_asset("mark", state.theme_mode),
+                    width=26,
+                    height=26,
+                    fit=ft.BoxFit.CONTAIN,
+                    semantics_label="TOP Logo",
+                ),
+                ft.Text(
+                    t("dialog.export.title"),
+                    color=tokens.text_primary,
+                    weight=ft.FontWeight.BOLD,
+                ),
+            ],
         ),
         content=ft.Container(
             width=520,

@@ -8,6 +8,7 @@ from typing import Any
 import flet as ft
 
 from ui.state.app_state import AppState
+from ui.theme import get_logo_asset
 
 
 class TopBar:
@@ -18,6 +19,7 @@ class TopBar:
         state: AppState,
         *,
         on_open_drawer: Callable[[Any], Any],
+        on_open_about: Callable[[Any], Any] | None = None,
         on_open_projects: Callable[[Any], Any] | None = None,
         on_open_export: Callable[[Any], Any] | None = None,
         on_undo: Callable[[Any], Any] | None = None,
@@ -29,6 +31,7 @@ class TopBar:
     ) -> None:
         self._state = state
         self._on_open_drawer = on_open_drawer
+        self._on_open_about = on_open_about
         self._on_open_projects = on_open_projects
         self._on_open_export = on_open_export
         self._on_undo = on_undo
@@ -42,10 +45,25 @@ class TopBar:
             icon=ft.Icons.MENU,
             on_click=self._on_open_drawer,
         )
+        self._brand_logo = ft.Image(
+            src=get_logo_asset("mark", "dark"),
+            width=28,
+            height=28,
+            fit=ft.BoxFit.CONTAIN,
+            semantics_label="TOP Logo",
+        )
+        self._brand_text = ft.Text(weight=ft.FontWeight.BOLD, size=14)
         self._brand_badge = ft.Container(
-            padding=ft.Padding.symmetric(horizontal=8, vertical=3),
-            border_radius=4,
-            content=ft.Text(weight=ft.FontWeight.BOLD, size=13),
+            padding=ft.Padding.symmetric(horizontal=6, vertical=3),
+            border_radius=6,
+            ink=self._on_open_about is not None,
+            on_click=self._on_open_about,
+            content=ft.Row(
+                spacing=6,
+                tight=True,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                controls=[self._brand_logo, self._brand_text],
+            ),
         )
         self._project_title = ft.Text(
             size=14,
@@ -123,11 +141,12 @@ class TopBar:
         self._menu_btn.icon_color = tokens.topbar_text
         self._menu_btn.tooltip = t("topbar.menu_tooltip")
 
-        self._brand_badge.bgcolor = tokens.action_accent
-        brand_text = self._brand_badge.content
-        assert isinstance(brand_text, ft.Text)
-        brand_text.value = t("app.title")
-        brand_text.color = tokens.on_primary
+        self._brand_logo.src = get_logo_asset("mark", "dark")
+        self._brand_text.value = t("app.title")
+        self._brand_text.color = tokens.topbar_text
+        self._brand_badge.tooltip = (
+            t("topbar.about_tooltip") if self._on_open_about is not None else None
+        )
 
         dirty_mark = " *" if self._state.dirty else ""
         title_text = self._state.project.name.get(self._state.language)

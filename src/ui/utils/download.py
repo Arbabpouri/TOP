@@ -17,7 +17,7 @@ def trigger_browser_blob_download(
     *,
     js_module: Any | None = None,
 ) -> bool:
-    """Trigger a client-side file download in Pyodide via a DOM Blob URL (zero server)."""
+    """Trigger a client-side file download when a browser DOM (`document`) is accessible."""
     js = js_module
     if js is None:
         if sys.platform != "emscripten":
@@ -28,6 +28,15 @@ def trigger_browser_blob_download(
             return False
         js = runtime_js
 
+    # Pyodide inside Flet executes inside a Web Worker where `js.document` is absent;
+    # cleanly return False so callers fall back to `ft.FilePicker.save_file`.
+    doc = getattr(js, "document", None)
+    url_api = getattr(js, "URL", None)
+    blob_ctor = getattr(js, "Blob", None)
+    body = getattr(doc, "body", None) if doc is not None else None
+    if doc is None or body is None or url_api is None or blob_ctor is None:
+        return False
+
     b64_str = base64.b64encode(data).decode("ascii")
     raw_bin = js.atob(b64_str)
     length = len(raw_bin)
@@ -36,17 +45,19 @@ def trigger_browser_blob_download(
         byte_array[idx] = ord(raw_bin[idx])
 
     blob_opts = js.Object.fromEntries([["type", mime_type]])
-    blob = js.Blob.new([byte_array], blob_opts)
-    url = js.URL.createObjectURL(blob)
+    blob = blob_ctor.new([byte_array], blob_opts)
+    url = url_api.createObjectURL(blob)
 
-    anchor = js.document.createElement("a")
+    anchor = doc.createElement("a")
     anchor.href = url
     anchor.download = file_name
     anchor.style.display = "none"
-    js.document.body.appendChild(anchor)
-    anchor.click()
-    js.document.body.removeChild(anchor)
-    js.URL.revokeObjectURL(url)
+    body.appendChild(anchor)
+    try:
+        anchor.click()
+    finally:
+        body.removeChild(anchor)
+        url_api.revokeObjectURL(url)
     return True
 
 
@@ -59,16 +70,18 @@ async def download_bytes(
     dialog_title: str,
     allowed_extensions: list[str] | None = None,
 ) -> bool:
-    """Download `data` client-side (Blob in Pyodide WASM, or FilePicker save dialog)."""
+    """Download `data` client-side (DOM Blob if available, else Flet `FilePicker.save_file`)."""
     if trigger_browser_blob_download(file_name, data, mime_type):
         return True
 
     picker = ft.FilePicker()
     ext = Path(file_name).suffix.lstrip(".")
     exts = allowed_extensions if allowed_extensions is not None else ([ext] if ext else None)
+    file_type = ft.FilePickerFileType.CUSTOM if exts else ft.FilePickerFileType.ANY
     await picker.save_file(
         dialog_title=dialog_title,
         file_name=file_name,
+        file_type=file_type,
         allowed_extensions=exts,
         src_bytes=data,
     )

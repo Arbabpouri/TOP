@@ -4,6 +4,14 @@
 
 🌐 [English](README.md) · **فارسی (Persian)**
 
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo/logo_wordmark_dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/logo/logo_wordmark_light.png">
+  <img alt="لوگوی تاپ — توجیه طرح اقتصادی" src="docs/images/logo/logo_wordmark_light.png" width="150">
+</picture>
+
 # TOP — توجیه اقتصادی پروژه
 
 **نرم‌افزار تحت‌وب امکان‌سنجی و مدل‌سازی مالی پروژه‌ها مطابق متدولوژی UNIDO COMFAR III — کاملاً سمت کاربر با پایتون، Flet و Pyodide WebAssembly**
@@ -171,6 +179,16 @@ tests/       Automated pytest suite (math, engine, storage, i18n, UI, PWA)
 ```
 
 </div>
+
+---
+
+## نشان‌های هویت بصری (لوگو)
+
+نسخه‌های سازگار با پوسته روشن و تیره با پس‌زمینه شفاف برای پوسته PWA و مستندات دوزبانه:
+
+| لوگوتایپ فارسی («تاپ · توجیه طرح اقتصادی») | نشانگر اصلی اپلیکیشن (Icon Mark) |
+| :---: | :---: |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logo/logo_wordmark_dark.png"><source media="(prefers-color-scheme: light)" srcset="docs/images/logo/logo_wordmark_light.png"><img alt="لوگوتایپ فارسی تاپ" src="docs/images/logo/logo_wordmark_light.png" width="110"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logo/logo_mark_dark.png"><source media="(prefers-color-scheme: light)" srcset="docs/images/logo/logo_mark_light.png"><img alt="نشانگر اصلی تاپ" src="docs/images/logo/logo_mark_light.png" width="120"></picture> |
 
 ---
 

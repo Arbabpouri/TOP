@@ -1,5 +1,7 @@
 # TOP — User Guide (English)
 
+> **Looking for the illustrated step-by-step manual?** See the **[Page-by-Page Visual User Guide (with screenshots)](guide/en/README.md)** · **[نسخه فارسی راهنما](guide/fa/README.md)**.
+
 **TOP (توجیه اقتصادی پروژه)** is a 100% client-side project economic feasibility study web application implementing the **UNIDO COMFAR III** methodology. All calculations run locally in your browser inside Python/Pyodide WebAssembly, and all project data stays inside your browser's IndexedDB storage.
 
 ---

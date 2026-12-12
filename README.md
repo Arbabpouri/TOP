@@ -90,20 +90,148 @@ Follow the illustrated step-by-step manual with real application screenshots (av
 
 ---
 
-## Architecture & Tech Stack
+## How It Works
 
-TOP uses **Clean Architecture + MVVM** with strict isolation between headless financial logic and the Flet UI:
+TOP guides an analyst through the classic UNIDO feasibility workflow entirely in the browser:
 
-```text
-ui/ (Flet views, components, dialogs) ──► ui/state/ (AppState, Undo) ──► core/ (100% headless pure Python)
-                                                                            ├── domain/     (Pydantic v2 models)
-                                                                            ├── math/       (npv, pmt, brentq, irr, mirr)
-                                                                            ├── engine/     (11+1 UNIDO pipeline)
-                                                                            ├── templates/  (8 sector JSON templates)
-                                                                            ├── demo/       (3 verified demo studies)
-                                                                            ├── storage/    (IndexedDB, SQLite, Memory)
-                                                                            └── export/     (Excel, HTML, PDF, SVG)
+```mermaid
+flowchart LR
+    A["1 · Choose<br/>Template or Demo"] --> B["2 · Enter Data<br/>10 modules · 4 drivers"]
+    B --> C["3 · Calculate<br/>UNIDO engine"]
+    C --> D["4 · Analyze<br/>Schedules · KPIs · Risk"]
+    D --> E["5 · Export<br/>XLSX · HTML/PDF · JSON"]
+    D -. "edit assumptions" .-> B
 ```
+
+| Step | What the user does | What TOP does |
+|---|---|---|
+| **1 · Start** | Picks one of 8 sector templates, a verified demo, or imports a `.cmf.json` backup | Instantiates a validated Pydantic `Project` |
+| **2 · Input** | Fills the 10 modules in a spreadsheet grid (paste from Excel, Undo/Redo) | Tracks per-module status and autosaves to IndexedDB |
+| **3 · Calculate** | Presses *Calculate* | Runs the deterministic 11+1 schedule pipeline and verifies the balance sheet in every period |
+| **4 · Analyze** | Reviews KPIs, schedules, charts, scenarios and sensitivity | Computes `NPV`, `IRR`, `MIRR`, payback, `DSCR`, `ENPV`/`EIRR`, switching values and heatmaps |
+| **5 · Export** | Downloads a report or backup | Generates files client-side with no upload |
+
+---
+
+## System Architecture
+
+TOP follows **Clean Architecture + MVVM**: the financial core is 100% headless pure Python and never imports `flet`, so it is independently testable and runs unchanged under Pyodide.
+
+### Layered View
+
+```mermaid
+flowchart TD
+    subgraph Browser["User Browser (Pyodide WebAssembly)"]
+        subgraph UI["Presentation · src/ui"]
+            V["views/<br/>Setup · DataInput · Taxes · Results · Charts"]
+            C["components/<br/>TopBar · NavTree · SpreadsheetGrid · KPI Ribbon"]
+            DLG["dialogs/<br/>Projects · Loan Wizard · Export · TSV Paste"]
+        end
+        subgraph VM["ViewModel · src/ui/state"]
+            AS["AppState (observable)"]
+            UM["UndoManager"]
+        end
+        I18N["i18n/<br/>EN/FA · Jalali · digits"]
+        subgraph CORE["Headless Core · src/core"]
+            DOM["domain/<br/>Pydantic v2 models"]
+            MATH["math/<br/>npv · pmt · irr · mirr · brentq"]
+            ENG["engine/<br/>UNIDO pipeline"]
+            TPL["templates/ + demo/"]
+            STO["storage/<br/>IndexedDB · SQLite · Memory"]
+            EXP["export/<br/>XLSX · HTML · PDF · SVG"]
+        end
+    end
+    UI --> VM
+    I18N --> UI
+    VM --> CORE
+    MATH --> ENG
+    DOM --> ENG
+    TPL --> DOM
+    STO --> DOM
+    ENG --> EXP
+```
+
+| Layer | Path | Responsibility | Depends on |
+|---|---|---|---|
+| **Presentation** | `src/ui/views`, `components`, `dialogs` | Flet widgets only; no business rules | `ui/state`, `i18n` |
+| **ViewModel** | `src/ui/state` | `AppState`, undo/redo, row tools, TSV parsing, tree CRUD, autosave | `core` |
+| **Localization** | `src/i18n` | EN/FA catalogs, Jalali calendar, Persian/Latin digits | — |
+| **Domain** | `src/core/domain` | Strict Pydantic v2 models (`Project`, `Horizon`, `DriverSpec`, `LoanFacility`, …) | — |
+| **Math** | `src/core/math` | Typed solvers returning `SolverResult` (no SciPy/NumPy) | — |
+| **Engine** | `src/core/engine` | UNIDO financial & economic calculation pipeline | `domain`, `math` |
+| **Templates / Demo** | `src/core/templates`, `demo` | 8 bilingual sector templates, 3 balance-verified demos | `domain` |
+| **Storage** | `src/core/storage` | Repository interface + IndexedDB / SQLite / Memory, `.cmf.json` serializer | `domain` |
+| **Export** | `src/core/export` | Excel, printable HTML, PDF summary, SVG charts | `engine` |
+
+### Calculation Engine Pipeline
+
+`run_financial_engine()` in `src/core/engine/pipeline.py` chains pure functions; every stage consumes the outputs of the previous ones.
+
+```mermaid
+flowchart LR
+    P[("Project")] --> ESC["escalation<br/>price indices"]
+    ESC --> DRV["drivers<br/>4 modes"]
+    DRV --> DEP["depreciation<br/>CapEx · 6 methods"]
+    DRV --> OPS["operations<br/>revenue · OpEx"]
+    DEP --> WC["working_capital<br/>MDC days"]
+    OPS --> WC
+    WC --> DEBT["debt<br/>loans · IDC"]
+    DEBT --> OD["overdraft<br/>cash solver"]
+    OD --> ST["statements<br/>IS · CF · BS"]
+    ST --> CHK{"|Assets − (L + E)| < 1e-4<br/>every period?"}
+    CHK -- "no" --> ERR["AccountingImbalanceError"]
+    CHK -- "yes" --> DCF["dcf<br/>NPV · IRR · payback"]
+    DCF --> ECO["economic<br/>ENPV · EIRR · B/C"]
+    DCF --> SEN["sensitivity<br/>spider · switching · heatmap"]
+    ECO --> R[("CalculationResults")]
+    SEN --> R
+```
+
+### Runtime Sequence
+
+```mermaid
+sequenceDiagram
+    actor U as Analyst
+    participant UI as Flet UI
+    participant S as AppState
+    participant E as Engine
+    participant DB as IndexedDB
+    participant X as Exporter
+    U->>UI: Edit grid cell / paste TSV
+    UI->>S: update Project + push Undo snapshot
+    S->>DB: debounced autosave
+    U->>UI: Calculate
+    UI->>S: run_calculation()
+    S->>E: run_financial_engine(project, scenario)
+    E-->>S: CalculationResults (11+1 schedules, KPIs)
+    S-->>UI: calc_state = fresh
+    U->>UI: Export
+    UI->>X: generate xlsx / html / pdf
+    X-->>U: Blob download (no upload)
+```
+
+### Deployment Topology
+
+```mermaid
+flowchart LR
+    Dev["Push to main"] --> CI["GitHub Actions<br/>ruff · mypy · pytest"]
+    CI --> Build["scripts/build_web.py<br/>self-hosted Pyodide + CanvasKit"]
+    Build --> Pages["GitHub Pages<br/>static hosting"]
+    Pages --> PWA["Browser PWA<br/>Service Worker cache-first"]
+    PWA --> IDB[("IndexedDB<br/>local projects")]
+```
+
+### Tech Stack
+
+| Concern | Technology |
+|---|---|
+| Language / runtime | Python 3.12 on Pyodide (WebAssembly) |
+| UI framework | Flet (Flutter, CanvasKit renderer) |
+| Data models | Pydantic v2 (strict) |
+| Exports | `openpyxl` (XLSX), `fpdf2` (PDF), custom HTML5/SVG |
+| Calendar / fonts | `jdatetime`, bundled `Vazirmatn` |
+| Storage | IndexedDB (web), SQLite (desktop/tests), in-memory |
+| Quality | `ruff`, `mypy`, `pytest --cov`, GitHub Actions |
 
 - **Runtime dependencies (Pyodide-safe):** `flet`, `pydantic`, `openpyxl`, `fpdf2`, `jdatetime` — zero `scipy`, `numpy`, `pandas`, `matplotlib`, or `weasyprint`.
 - **Technical docs:** [Architecture](docs/architecture.md) · [UNIDO Methodology](docs/unido_financial_methodology.md) · [Browser Storage & Pyodide](docs/browser_storage_and_pyodide.md) · [Custom Templates](docs/custom_templates_guide.md) · [ADRs](docs/adr/)
@@ -133,24 +261,6 @@ uv run --with "flet-cli>=0.86,<1.0" --with "flet-web>=0.86,<1.0" python scripts/
 ```
 
 Full developer instructions: [docs/developer_setup.md](docs/developer_setup.md).
-
----
-
-## Project Roadmap (v1.0.0)
-
-All 8 planned delivery phases are complete — see [phases/README.md](phases/README.md) and [CHANGELOG.md](CHANGELOG.md):
-
-| Phase | Deliverable | Status |
-|---|---|---|
-| **0** | Bootstrap, governance, CI & Pages pipeline | ✅ Completed |
-| **1** | Flet shell, Light/Dark themes, EN/FA RTL, Jalali & `Vazirmatn` | ✅ Completed |
-| **2** | Domain models, 8 sector templates, IndexedDB / SQLite storage | ✅ Completed |
-| **3** | Pure-Python UNIDO COMFAR III financial & economic engine | ✅ Completed |
-| **4** | Spreadsheet grid, Undo/Redo, TSV paste & 10 input modules | ✅ Completed |
-| **5** | Calculation execution, KPI ribbon & 11+1 UNIDO schedules | ✅ Completed |
-| **6** | Interactive charts, Spider/Brent switching, 2D heatmap & scenarios | ✅ Completed |
-| **7** | Excel (`.xlsx`), HTML/PDF reports, Blob download & 3 demo studies | ✅ Completed |
-| **8** | Self-hosted Pyodide PWA, Service Worker, CI/CD & **v1.0.0** release | ✅ Completed |
 
 ---
 

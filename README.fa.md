@@ -92,24 +92,148 @@
 
 ---
 
-## معماری و فناوری‌ها
+## نحوه کار سامانه
 
-پروژه از معماری **Clean Architecture + MVVM** با جداسازی کامل هسته محاسباتی از رابط کاربری پیروی می‌کند:
+TOP جریان کلاسیک مطالعه امکان‌سنجی UNIDO را به‌صورت کامل داخل مرورگر پیش می‌برد:
 
-<div dir="ltr">
-
-```text
-ui/ (Flet views, components, dialogs) ──► ui/state/ (AppState, Undo) ──► core/ (100% headless pure Python)
-                                                                            ├── domain/     (Pydantic v2 models)
-                                                                            ├── math/       (npv, pmt, brentq, irr, mirr)
-                                                                            ├── engine/     (11+1 UNIDO pipeline)
-                                                                            ├── templates/  (8 sector JSON templates)
-                                                                            ├── demo/       (3 verified demo studies)
-                                                                            ├── storage/    (IndexedDB, SQLite, Memory)
-                                                                            └── export/     (Excel, HTML, PDF, SVG)
+```mermaid
+flowchart LR
+    A["۱ · انتخاب<br/>قالب یا نمونه"] --> B["۲ · ورود داده<br/>۱۰ ماژول · ۴ نوع درایور"]
+    B --> C["۳ · محاسبه<br/>موتور UNIDO"]
+    C --> D["۴ · تحلیل<br/>جداول · KPI · ریسک"]
+    D --> E["۵ · خروجی<br/>XLSX · HTML/PDF · JSON"]
+    D -. "ویرایش فرضیات" .-> B
 ```
 
-</div>
+| گام | کاربر چه می‌کند | TOP چه می‌کند |
+|---|---|---|
+| **۱ · شروع** | یکی از ۸ قالب، یک طرح نمونه یا فایل پشتیبان `.cmf.json` را انتخاب می‌کند | یک `Project` معتبر (Pydantic) می‌سازد |
+| **۲ · ورود داده** | ۱۰ ماژول را در جدول شبه‌اکسل پر می‌کند (چسباندن از اکسل، Undo/Redo) | وضعیت هر ماژول را پیگیری و در IndexedDB خودکار ذخیره می‌کند |
+| **۳ · محاسبه** | دکمه *محاسبه* را می‌زند | خط لوله قطعی ۱۱+۱ جدول را اجرا و ترازنامه را در هر دوره راستی‌آزمایی می‌کند |
+| **۴ · تحلیل** | KPI، جداول، نمودارها، سناریوها و حساسیت را بررسی می‌کند | `NPV`، `IRR`، `MIRR`، بازگشت سرمایه، `DSCR`، `ENPV`/`EIRR`، آستانه‌ها و نقشه حرارتی را محاسبه می‌کند |
+| **۵ · خروجی** | گزارش یا پشتیبان دانلود می‌کند | فایل‌ها را سمت کاربر و بدون آپلود تولید می‌کند |
+
+---
+
+## معماری سیستم
+
+TOP از **Clean Architecture + MVVM** پیروی می‌کند: هسته مالی کاملاً بدون رابط کاربری (headless) و پایتون خالص است، هرگز `flet` را import نمی‌کند، مستقل قابل تست است و بدون تغییر روی Pyodide اجرا می‌شود.
+
+### نمای لایه‌ای
+
+```mermaid
+flowchart TD
+    subgraph Browser["مرورگر کاربر (Pyodide WebAssembly)"]
+        subgraph UI["لایه نمایش · src/ui"]
+            V["views/<br/>Setup · DataInput · Taxes · Results · Charts"]
+            C["components/<br/>TopBar · NavTree · SpreadsheetGrid · KPI Ribbon"]
+            DLG["dialogs/<br/>Projects · Loan Wizard · Export · TSV Paste"]
+        end
+        subgraph VM["ViewModel · src/ui/state"]
+            AS["AppState (observable)"]
+            UM["UndoManager"]
+        end
+        I18N["i18n/<br/>EN/FA · Jalali · digits"]
+        subgraph CORE["هسته headless · src/core"]
+            DOM["domain/<br/>Pydantic v2 models"]
+            MATH["math/<br/>npv · pmt · irr · mirr · brentq"]
+            ENG["engine/<br/>UNIDO pipeline"]
+            TPL["templates/ + demo/"]
+            STO["storage/<br/>IndexedDB · SQLite · Memory"]
+            EXP["export/<br/>XLSX · HTML · PDF · SVG"]
+        end
+    end
+    UI --> VM
+    I18N --> UI
+    VM --> CORE
+    MATH --> ENG
+    DOM --> ENG
+    TPL --> DOM
+    STO --> DOM
+    ENG --> EXP
+```
+
+| لایه | مسیر | مسئولیت | وابسته به |
+|---|---|---|---|
+| **نمایش** | `src/ui/views`، `components`، `dialogs` | فقط ویجت‌های Flet؛ بدون منطق کسب‌وکار | `ui/state`، `i18n` |
+| **ViewModel** | `src/ui/state` | `AppState`، Undo/Redo، ابزار سطر، تجزیه TSV، CRUD درخت، ذخیره خودکار | `core` |
+| **بومی‌سازی** | `src/i18n` | کاتالوگ EN/FA، تقویم شمسی، ارقام فارسی/لاتین | — |
+| **دامنه** | `src/core/domain` | مدل‌های سخت‌گیرانه Pydantic v2 (`Project`، `Horizon`، `DriverSpec`، …) | — |
+| **ریاضی** | `src/core/math` | حل‌کننده‌های تایپ‌شده با خروجی `SolverResult` (بدون SciPy/NumPy) | — |
+| **موتور** | `src/core/engine` | خط لوله محاسبات مالی و اقتصادی UNIDO | `domain`، `math` |
+| **قالب / نمونه** | `src/core/templates`، `demo` | ۸ قالب دوزبانه، ۳ طرح نمونه با ترازنامه تأییدشده | `domain` |
+| **ذخیره‌سازی** | `src/core/storage` | رابط Repository با IndexedDB / SQLite / Memory و سریالایزر `.cmf.json` | `domain` |
+| **خروجی** | `src/core/export` | اکسل، HTML چاپی، خلاصه PDF، نمودار SVG | `engine` |
+
+### خط لوله موتور محاسباتی
+
+تابع `run_financial_engine()` در `src/core/engine/pipeline.py` توابع خالص را زنجیر می‌کند؛ هر مرحله خروجی مراحل قبل را مصرف می‌کند.
+
+```mermaid
+flowchart LR
+    P[("Project")] --> ESC["escalation<br/>شاخص قیمت"]
+    ESC --> DRV["drivers<br/>۴ حالت"]
+    DRV --> DEP["depreciation<br/>سرمایه‌گذاری · ۶ روش"]
+    DRV --> OPS["operations<br/>درآمد · هزینه"]
+    DEP --> WC["working_capital<br/>روزهای MDC"]
+    OPS --> WC
+    WC --> DEBT["debt<br/>وام · IDC"]
+    DEBT --> OD["overdraft<br/>حل نقدینگی"]
+    OD --> ST["statements<br/>سود و زیان · جریان نقد · ترازنامه"]
+    ST --> CHK{"|دارایی − (بدهی + سرمایه)| < 1e-4<br/>در هر دوره؟"}
+    CHK -- "خیر" --> ERR["AccountingImbalanceError"]
+    CHK -- "بله" --> DCF["dcf<br/>NPV · IRR · بازگشت"]
+    DCF --> ECO["economic<br/>ENPV · EIRR · B/C"]
+    DCF --> SEN["sensitivity<br/>عنکبوتی · آستانه · نقشه حرارتی"]
+    ECO --> R[("CalculationResults")]
+    SEN --> R
+```
+
+### دیاگرام توالی زمان اجرا
+
+```mermaid
+sequenceDiagram
+    actor U as تحلیلگر
+    participant UI as Flet UI
+    participant S as AppState
+    participant E as Engine
+    participant DB as IndexedDB
+    participant X as Exporter
+    U->>UI: ویرایش سلول / چسباندن TSV
+    UI->>S: به‌روزرسانی Project و ثبت snapshot
+    S->>DB: ذخیره خودکار
+    U->>UI: محاسبه
+    UI->>S: run_calculation()
+    S->>E: run_financial_engine(project, scenario)
+    E-->>S: CalculationResults (۱۱+۱ جدول، KPI)
+    S-->>UI: calc_state = fresh
+    U->>UI: خروجی
+    UI->>X: تولید xlsx / html / pdf
+    X-->>U: دانلود Blob (بدون آپلود)
+```
+
+### توپولوژی استقرار
+
+```mermaid
+flowchart LR
+    Dev["Push به main"] --> CI["GitHub Actions<br/>ruff · mypy · pytest"]
+    CI --> Build["scripts/build_web.py<br/>Pyodide و CanvasKit خودمیزبان"]
+    Build --> Pages["GitHub Pages<br/>میزبانی ایستا"]
+    Pages --> PWA["PWA مرورگر<br/>Service Worker (Cache-First)"]
+    PWA --> IDB[("IndexedDB<br/>پروژه‌های محلی")]
+```
+
+### فناوری‌ها
+
+| حوزه | فناوری |
+|---|---|
+| زبان / محیط اجرا | Python 3.12 روی Pyodide (WebAssembly) |
+| رابط کاربری | Flet (Flutter، رندر CanvasKit) |
+| مدل داده | Pydantic v2 (strict) |
+| خروجی‌ها | `openpyxl` (اکسل)، `fpdf2` (PDF)، HTML5/SVG اختصاصی |
+| تقویم / فونت | `jdatetime`، `Vazirmatn` |
+| ذخیره‌سازی | IndexedDB (وب)، SQLite (دسکتاپ/تست)، حافظه |
+| کیفیت | `ruff`، `mypy`، `pytest --cov`، GitHub Actions |
 
 - **وابستگی‌های زمان اجرا (سازگار با Pyodide WASM):** `flet`، `pydantic`، `openpyxl`، `fpdf2`، `jdatetime` — بدون استفاده از `scipy`، `numpy`، `pandas`، `matplotlib` یا `weasyprint`.
 - **اسناد فنی:** [معماری سیستم](docs/architecture.md) · [متدولوژی UNIDO](docs/unido_financial_methodology.md) · [ذخیره‌سازی مرورگر و Pyodide](docs/browser_storage_and_pyodide.md) · [ساخت قالب سفارشی](docs/custom_templates_guide.md) · [تصمیمات معماری (ADR)](docs/adr/)
@@ -143,24 +267,6 @@ uv run --with "flet-cli>=0.86,<1.0" --with "flet-web>=0.86,<1.0" python scripts/
 </div>
 
 جزئیات بیشتر در [docs/developer_setup.md](docs/developer_setup.md).
-
----
-
-## نقشه راه پروژه (نسخه 1.0.0)
-
-تمامی ۸ فاز برنامه‌ریزی‌شده با موفقیت تکمیل شده‌اند — برای جزئیات به [phases/README.md](phases/README.md) و [CHANGELOG.md](CHANGELOG.md) مراجعه کنید:
-
-| فاز | خروجی کلیدی | وضعیت |
-|---|---|---|
-| **۰** | راه‌اندازی اولیه، قوانین حاکمیتی، CI و خط استقرار GitHub Pages | ✅ تکمیل‌شده |
-| **۱** | پوسته Flet، تم روشن/تیره، دوزبانه EN/FA راست‌به‌چپ، تقویم شمسی و فونت `Vazirmatn` | ✅ تکمیل‌شده |
-| **۲** | مدل‌های دامنه، ۸ قالب تخصصی، ذخیره‌سازی IndexedDB / SQLite | ✅ تکمیل‌شده |
-| **۳** | موتور خالص پایتون UNIDO COMFAR III (مالی و اقتصادی) | ✅ تکمیل‌شده |
-| **۴** | جداول شبه‌اکسل، Undo/Redo، چسباندن TSV و هر ۱۰ ماژول ورودی | ✅ تکمیل‌شده |
-| **۵** | اتصال دکمه محاسبه، نوار KPI و هر ۱۱+۱ جدول خروجی استاندارد | ✅ تکمیل‌شده |
-| **۶** | نمودارهای تحلیلی، حساسیت عنکبوتی/آستانه Brent، نقشه حرارتی و سناریوها | ✅ تکمیل‌شده |
-| **۷** | خروجی اکسل (`.xlsx`)، گزارش HTML/PDF، دانلود Blob و ۳ طرح نمونه | ✅ تکمیل‌شده |
-| **۸** | بسته آفلاین PWA و Pyodide WASM، بهینه‌سازی CI/CD و انتشار **v1.0.0** | ✅ تکمیل‌شده |
 
 ---
 

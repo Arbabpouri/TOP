@@ -315,7 +315,7 @@ def test_web_build_postprocess_generates_offline_sw_and_patches_html(tmp_path: P
     assert 'id="top-loader-style"' in html
     assert 'id="top-loader"' in html
     assert 'id="top-loader-panel"' in html
-    assert 'id="top-loader-stats"' in html
+    assert 'id="top-loader-fill"' in html
     assert "top-loader-ready" in html
     assert "@keyframes topPulse" in html
     assert 'id="top-pwa-loader-script"' in html
@@ -323,12 +323,14 @@ def test_web_build_postprocess_generates_offline_sw_and_patches_html(tmp_path: P
     assert 'register("flutter_service_worker.js")' in html
     assert 'indexOf("COMFAR III")' in html
 
-    # Loader must not display status/title prose during startup.
+    # Loader must not display any status/title/stats text during startup.
+    assert "top-loader-stats" not in html
     assert "top-loader-status" not in html
     assert "top-loader-title" not in html
     assert "top-loader-sub" not in html
     assert "پایتون" not in html
     assert "در حال بارگذاری" not in html
+    assert "مگابایت" not in html
 
     worker = (web_dir / "python-worker.js").read_text(encoding="utf-8")
     assert "/* top-pwa-worker-progress */" in worker
@@ -337,6 +339,7 @@ def test_web_build_postprocess_generates_offline_sw_and_patches_html(tmp_path: P
 
     sw = (web_dir / "flutter_service_worker.js").read_text(encoding="utf-8")
     assert "top-pwa-v1.0.0-" in sw
+    assert "req.mode === 'navigate'" in sw
     assert "assets/app/app.zip" in sw
     assert "pyodide/pyodide.mjs" in sw
     assert "canvaskit/canvaskit.wasm" in sw

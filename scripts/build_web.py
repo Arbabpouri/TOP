@@ -61,6 +61,11 @@ _SW_REGISTRATION_SNIPPET = """  <script id="top-pwa-sw-register">
       window.addEventListener("load", function () {
         navigator.serviceWorker
           .register("flutter_service_worker.js")
+          .then(function (reg) {
+            if (reg && typeof reg.update === "function") {
+              reg.update().catch(function () {});
+            }
+          })
           .catch(function (err) {
             console.warn("TOP PWA service worker registration failed:", err);
           });
@@ -148,6 +153,24 @@ def build_service_worker_source(web_dir: Path, app_version: str) -> str:
         "  }\n"
         "  const url = new URL(req.url);\n"
         "  if (url.origin !== self.location.origin) {\n"
+        "    return;\n"
+        "  }\n"
+        "  if (\n"
+        "    req.mode === 'navigate' ||\n"
+        "    url.pathname.endsWith('/index.html') ||\n"
+        "    url.pathname.endsWith('/')\n"
+        "  ) {\n"
+        "    event.respondWith(\n"
+        "      fetch(req, { cache: 'no-cache' })\n"
+        "        .then((response) => {\n"
+        "          if (response && response.ok && response.type === 'basic') {\n"
+        "            const clone = response.clone();\n"
+        "            caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));\n"
+        "          }\n"
+        "          return response;\n"
+        "        })\n"
+        "        .catch(() => caches.match(req).then((c) => c || caches.match('index.html')))\n"
+        "    );\n"
         "    return;\n"
         "  }\n"
         "  event.respondWith(\n"
@@ -343,7 +366,6 @@ def _build_loader_snippets(expected_bytes: int, ck_delta: int = 0) -> tuple[str,
         color: #F8FAFC;
       }
       #top-loader .top-loader-track { background: #1E293B; }
-      #top-loader .top-loader-stats { color: #94A3B8; }
     }
     #top-loader.top-loader-hidden {
       opacity: 0;
@@ -421,13 +443,6 @@ def _build_loader_snippets(expected_bytes: int, ck_delta: int = 0) -> tuple[str,
       background: linear-gradient(90deg, #1E3A5F, #14B8A6);
       border-radius: 999px;
     }
-    .top-loader-stats {
-      font-size: 13px;
-      font-weight: 500;
-      color: #64748B;
-      font-variant-numeric: tabular-nums;
-      direction: ltr;
-    }
   </style>"""
 
     body_html = f"""  <div id="top-loader" role="status" aria-live="polite" aria-label="Loading">
@@ -441,9 +456,6 @@ def _build_loader_snippets(expected_bytes: int, ck_delta: int = 0) -> tuple[str,
     <div id="top-loader-panel" class="top-loader-panel">
       <div class="top-loader-track">
         <div id="top-loader-fill" class="top-loader-fill"></div>
-      </div>
-      <div id="top-loader-stats" class="top-loader-stats" dir="ltr">
-        \u06f0.\u06f0 / \u06f0.\u06f0 MB
       </div>
     </div>
   </div>
@@ -464,15 +476,6 @@ def _build_loader_snippets(expected_bytes: int, ck_delta: int = 0) -> tuple[str,
       var rafId = 0;
       var loaderEl = document.getElementById("top-loader");
       var fillEl = document.getElementById("top-loader-fill");
-      var statsEl = document.getElementById("top-loader-stats");
-
-      function toPersianDigits(text) {{
-        var map = [
-          "\\u06f0", "\\u06f1", "\\u06f2", "\\u06f3", "\\u06f4",
-          "\\u06f5", "\\u06f6", "\\u06f7", "\\u06f8", "\\u06f9"
-        ];
-        return String(text).replace(/[0-9]/g, function (d) {{ return map[Number(d)]; }});
-      }}
 
       function toAbsUrl(u) {{
         try {{
@@ -510,11 +513,6 @@ def _build_loader_snippets(expected_bytes: int, ck_delta: int = 0) -> tuple[str,
 
         var pct = Math.min(100, Math.max(0, (shownBytes / denom) * 100));
         if (fillEl) fillEl.style.width = pct.toFixed(1) + "%";
-        if (statsEl) {{
-          var dlMb = (shownBytes / (1024 * 1024)).toFixed(1);
-          var totMb = (denom / (1024 * 1024)).toFixed(1);
-          statsEl.textContent = toPersianDigits(dlMb + " / " + totMb + " MB");
-        }}
 
         if (downloadDone && !readyScheduled && shownBytes >= target) {{
           readyScheduled = true;

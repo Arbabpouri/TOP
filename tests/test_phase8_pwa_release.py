@@ -264,10 +264,10 @@ def test_pwa_manifest_and_icons_valid() -> None:
 
 
 def test_web_build_postprocess_generates_offline_sw_and_patches_html(tmp_path: Path) -> None:
-    """Verify `postprocess_web_build` patches index.html, manifest, and offline SW."""
+    """Verify `postprocess_web_build` patches index.html, worker, manifest, and offline SW."""
     build_web_mod = _load_build_web_module()
     web_dir = tmp_path / "web"
-    for rel_dir in ("assets/app", "pyodide", "canvaskit", "fonts", "icons"):
+    for rel_dir in ("assets/app", "pyodide", "canvaskit/chromium", "fonts", "icons"):
         (web_dir / rel_dir).mkdir(parents=True, exist_ok=True)
 
     (web_dir / "index.html").write_text(
@@ -284,16 +284,28 @@ def test_web_build_postprocess_generates_offline_sw_and_patches_html(tmp_path: P
         "</body></html>\n",
         encoding="utf-8",
     )
-    (web_dir / "main.dart.js").write_text("// main dart js", encoding="utf-8")
+    (web_dir / "main.dart.js").write_bytes(b"x" * 1000)
+    (web_dir / "python-worker.js").write_text(
+        "self.initPyodide = async function () {};", encoding="utf-8"
+    )
     (web_dir / "assets/app/app.zip").write_bytes(b"PK\x03\x04dummy")
     (web_dir / "pyodide/pyodide.mjs").write_text("export {};", encoding="utf-8")
-    (web_dir / "canvaskit/canvaskit.wasm").write_bytes(b"\x00asm\x01\x00\x00\x00")
+    (web_dir / "canvaskit/chromium/canvaskit.js").write_bytes(b"c" * 200)
+    (web_dir / "canvaskit/chromium/canvaskit.wasm").write_bytes(b"\x00asm\x01\x00\x00\x00")
+    (web_dir / "canvaskit/canvaskit.js").write_bytes(b"f" * 300)
+    (web_dir / "canvaskit/canvaskit.wasm").write_bytes(b"\x00asm" + b"a" * 500)
     (web_dir / "fonts/Vazirmatn-Regular.ttf").write_bytes(b"\x00\x01\x00\x00")
     (web_dir / "icons/Icon-192.png").write_bytes(PNG_SIG)
 
+    # Chromium CanvasKit only should be counted in baseline; extra delta tracked separately.
+    expected = build_web_mod._estimate_startup_bytes(web_dir)
+    delta = build_web_mod._estimate_canvaskit_delta(web_dir)
+    assert delta == (300 + 504) - (200 + 8)
+    assert expected < expected + delta
+
     metrics = build_web_mod.postprocess_web_build(web_dir, app_version="1.0.0")
     assert metrics["total_bytes"] > 0
-    assert metrics["file_count"] >= 8
+    assert metrics["file_count"] >= 9
 
     html = (web_dir / "index.html").read_text(encoding="utf-8")
     assert 'canvasKitBaseUrl: "canvaskit/"' in html
@@ -302,10 +314,26 @@ def test_web_build_postprocess_generates_offline_sw_and_patches_html(tmp_path: P
     assert "<title>TOP — توجیه اقتصادی پروژه</title>" in html
     assert 'id="top-loader-style"' in html
     assert 'id="top-loader"' in html
+    assert 'id="top-loader-panel"' in html
+    assert 'id="top-loader-stats"' in html
+    assert "top-loader-ready" in html
     assert "@keyframes topPulse" in html
     assert 'id="top-pwa-loader-script"' in html
     assert 'id="top-pwa-sw-register"' in html
     assert 'register("flutter_service_worker.js")' in html
+    assert 'indexOf("COMFAR III")' in html
+
+    # Loader must not display status/title prose during startup.
+    assert "top-loader-status" not in html
+    assert "top-loader-title" not in html
+    assert "top-loader-sub" not in html
+    assert "پایتون" not in html
+    assert "در حال بارگذاری" not in html
+
+    worker = (web_dir / "python-worker.js").read_text(encoding="utf-8")
+    assert "/* top-pwa-worker-progress */" in worker
+    assert 'BroadcastChannel("top-pwa-progress")' in worker
+    assert build_web_mod.patch_python_worker_js(worker) == worker
 
     sw = (web_dir / "flutter_service_worker.js").read_text(encoding="utf-8")
     assert "top-pwa-v1.0.0-" in sw

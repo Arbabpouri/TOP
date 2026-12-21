@@ -67,7 +67,7 @@ See repository `README.md` and `.agents/AGENT_INDEX.md`. Source lives in `src/` 
 - `src/ui/utils/download.py` & `src/ui/dialogs/export_dialog.py`: client-side Pyodide Blob downloader (DOM `<a download>` with zero server) with `ft.FilePicker` fallback, wired via TopBar's Export button.
 
 ### Phase 8 PWA, WASM, CI/CD & v1.0.0 release (`assets/`, `scripts/`, `.github/workflows/`)
-- `scripts/generate_pwa_icons.py` & `assets/manifest.json`: deterministic PNG icons (`192x192`, `512x512` `any`/`maskable`, Apple touch icon, favicon, light/dark splash) and standalone PWA manifest (`#0B1F3A` / `#F2F5F8`).
+- `scripts/generate_pwa_icons.py` & `assets/manifest.json`: deterministic PNG icons (`192x192`, `512x512` `any`/`maskable`, Apple touch icon, favicon, light/dark splash) and standalone PWA manifest (`#0B1A33` / `#F6F5F0`).
 - `scripts/build_web.py`: self-hosted `--no-cdn` Flet + Pyodide WASM release build orchestrator that stages `assets/` cleanly, fixes relative `canvasKitBaseUrl` and `pyodideUrl` for subpath hosting (`/TOP/`), generates a Cache-First offline `flutter_service_worker.js`, and reports bundle size metrics (`79.47 MiB` across `103` files).
 - `.github/workflows/ci.yml` & `.github/workflows/deploy-pages.yml`: full lint, format, `mypy src/core`, `mypy src`, `mypy scripts`, `pytest --cov`, PWA manifest integrity check, cached Flutter SDK, and automated GitHub Pages WASM deployment.
 - `docs/user_guide_en.md`, `docs/user_guide_fa.md`, `docs/browser_storage_and_pyodide.md`, `CHANGELOG.md`: complete bilingual user documentation and `v1.0.0` release notes.

@@ -10,13 +10,13 @@ from xml.sax.saxutils import escape
 from i18n.manager import to_persian_digits
 
 _DEFAULT_PALETTE: tuple[str, ...] = (
-    "#0F62FE",
-    "#16A34A",
-    "#D97706",
-    "#DC2626",
-    "#7C3AED",
+    "#0F2D59",
+    "#059669",
     "#0891B2",
-    "#DB2777",
+    "#D97706",
+    "#B91C1C",
+    "#6366F1",
+    "#0D9488",
 )
 
 
@@ -25,15 +25,15 @@ class SVGTheme:
     """Color palette used for deterministic SVG rendering."""
 
     background: str = "#FFFFFF"
-    grid: str = "#CBD5E1"
-    axis: str = "#64748B"
-    text_primary: str = "#0F172A"
-    text_secondary: str = "#475569"
-    positive: str = "#16A34A"
-    negative: str = "#DC2626"
+    grid: str = "#D4DDE6"
+    axis: str = "#4B5D73"
+    text_primary: str = "#0B1F3A"
+    text_secondary: str = "#4B5D73"
+    positive: str = "#059669"
+    negative: str = "#B91C1C"
     warning: str = "#D97706"
-    accent: str = "#0F62FE"
-    secondary_accent: str = "#7C3AED"
+    accent: str = "#0A7E73"
+    secondary_accent: str = "#6366F1"
     palette: tuple[str, ...] = _DEFAULT_PALETTE
 
 

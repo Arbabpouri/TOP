@@ -30,7 +30,12 @@ class ModeSwitcher:
 
         for mode_id, _, icon_data in _MODES:
             icon = ft.Icon(icon_data, size=18)
-            label = ft.Text(size=13, weight=ft.FontWeight.W_600)
+            label = ft.Text(
+                size=13,
+                weight=ft.FontWeight.W_600,
+                max_lines=1,
+                no_wrap=True,
+            )
             btn = ft.Container(
                 data=mode_id,
                 ink=True,
@@ -73,11 +78,11 @@ class ModeSwitcher:
             label = cast(ft.Text, row.controls[1])
 
             label.value = t(title_key)
-            btn.bgcolor = tokens.selected_bg if active else tokens.surface
+            btn.bgcolor = tokens.selected_bg if active else tokens.surface_subtle
             btn.border = ft.Border.all(
-                1,
-                tokens.primary if active else tokens.grid_border,
+                1.2 if active else 1,
+                tokens.action_accent if active else tokens.grid_border,
             )
-            fg = tokens.primary if active else tokens.text_secondary
+            fg = tokens.action_accent if active else tokens.text_secondary
             icon.color = fg
             label.color = tokens.text_primary if active else tokens.text_secondary

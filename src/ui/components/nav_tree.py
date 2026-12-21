@@ -41,7 +41,14 @@ class NavTree:
         self._page = page
         self._on_drawer_select = on_drawer_select
 
-        self._header_title = ft.Text(size=13, weight=ft.FontWeight.BOLD)
+        self._header_title = ft.Text(
+            size=13,
+            weight=ft.FontWeight.BOLD,
+            max_lines=1,
+            no_wrap=True,
+            overflow=ft.TextOverflow.ELLIPSIS,
+            expand=True,
+        )
         self._collapse_btn = ft.IconButton(
             icon_size=18,
             on_click=self._handle_toggle_collapse,
@@ -144,6 +151,22 @@ class NavTree:
                 ),
             )
 
+        accent_edge = ft.BorderSide(3, tokens.action_accent)
+        sel_border = (
+            ft.Border(
+                right=accent_edge,
+                top=ft.BorderSide(0.5, tokens.grid_border),
+                bottom=ft.BorderSide(0.5, tokens.grid_border),
+                left=ft.BorderSide(0.5, tokens.grid_border),
+            )
+            if self._state.rtl
+            else ft.Border(
+                left=accent_edge,
+                top=ft.BorderSide(0.5, tokens.grid_border),
+                bottom=ft.BorderSide(0.5, tokens.grid_border),
+                right=ft.BorderSide(0.5, tokens.grid_border),
+            )
+        )
         return ft.Container(
             data=node.id,
             ink=True,
@@ -151,7 +174,7 @@ class NavTree:
             padding=ft.Padding.symmetric(horizontal=10, vertical=8),
             margin=ft.Margin.symmetric(horizontal=8, vertical=1),
             bgcolor=tokens.selected_bg if selected else None,
-            border=ft.Border.all(1, tokens.primary if selected else tokens.surface),
+            border=sel_border if selected else ft.Border.all(1, ft.Colors.TRANSPARENT),
             on_click=click_handler,
             content=ft.Row(
                 spacing=8,
@@ -161,7 +184,7 @@ class NavTree:
                     ft.Icon(
                         icon_data,
                         size=17,
-                        color=tokens.primary if selected else tokens.text_secondary,
+                        color=tokens.action_accent if selected else tokens.text_secondary,
                     ),
                     ft.Text(
                         value=t(node.title_key),
@@ -169,6 +192,7 @@ class NavTree:
                         weight=ft.FontWeight.W_600 if selected else ft.FontWeight.NORMAL,
                         color=tokens.text_primary if selected else tokens.text_secondary,
                         expand=True,
+                        max_lines=1,
                         overflow=ft.TextOverflow.ELLIPSIS,
                     ),
                 ],
@@ -304,13 +328,20 @@ class NavTree:
             else None
         )
 
+        crud_btn_style = ft.ButtonStyle(
+            padding=ft.Padding.all(4),
+            visual_density=ft.VisualDensity.COMPACT,
+        )
         crud_bar = ft.Row(
             spacing=0,
-            wrap=True,
+            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
             controls=[
                 ft.IconButton(
                     icon=ft.Icons.ADD,
                     icon_size=15,
+                    width=30,
+                    height=30,
+                    style=crud_btn_style,
                     tooltip=t("tree.crud.add"),
                     icon_color=tokens.primary,
                     on_click=lambda _e: self._open_add_node(
@@ -322,6 +353,9 @@ class NavTree:
                 ft.IconButton(
                     icon=ft.Icons.CREATE_NEW_FOLDER_OUTLINED,
                     icon_size=15,
+                    width=30,
+                    height=30,
+                    style=crud_btn_style,
                     tooltip=t("tree.crud.add_root"),
                     icon_color=tokens.text_secondary,
                     on_click=lambda _e: self._open_add_node(None),
@@ -329,6 +363,9 @@ class NavTree:
                 ft.IconButton(
                     icon=ft.Icons.DRIVE_FILE_RENAME_OUTLINE,
                     icon_size=15,
+                    width=30,
+                    height=30,
+                    style=crud_btn_style,
                     tooltip=t("tree.crud.rename"),
                     disabled=selected_node is None,
                     icon_color=tokens.text_secondary if selected_node else tokens.grid_border,
@@ -339,6 +376,9 @@ class NavTree:
                 ft.IconButton(
                     icon=ft.Icons.COPY_ALL_OUTLINED,
                     icon_size=15,
+                    width=30,
+                    height=30,
+                    style=crud_btn_style,
                     tooltip=t("tree.crud.duplicate"),
                     disabled=selected_node is None,
                     icon_color=tokens.text_secondary if selected_node else tokens.grid_border,
@@ -351,6 +391,9 @@ class NavTree:
                 ft.IconButton(
                     icon=ft.Icons.ARROW_UPWARD,
                     icon_size=15,
+                    width=30,
+                    height=30,
+                    style=crud_btn_style,
                     tooltip=t("tree.crud.move_up"),
                     disabled=selected_node is None,
                     icon_color=tokens.text_secondary if selected_node else tokens.grid_border,
@@ -363,6 +406,9 @@ class NavTree:
                 ft.IconButton(
                     icon=ft.Icons.ARROW_DOWNWARD,
                     icon_size=15,
+                    width=30,
+                    height=30,
+                    style=crud_btn_style,
                     tooltip=t("tree.crud.move_down"),
                     disabled=selected_node is None,
                     icon_color=tokens.text_secondary if selected_node else tokens.grid_border,
@@ -375,6 +421,9 @@ class NavTree:
                 ft.IconButton(
                     icon=ft.Icons.VISIBILITY_OUTLINED,
                     icon_size=15,
+                    width=30,
+                    height=30,
+                    style=crud_btn_style,
                     tooltip=t("tree.crud.toggle"),
                     disabled=selected_node is None,
                     icon_color=tokens.text_secondary if selected_node else tokens.grid_border,
@@ -387,6 +436,9 @@ class NavTree:
                 ft.IconButton(
                     icon=ft.Icons.DELETE_OUTLINE,
                     icon_size=15,
+                    width=30,
+                    height=30,
+                    style=crud_btn_style,
                     tooltip=t("tree.crud.delete"),
                     disabled=selected_node is None,
                     icon_color=tokens.negative if selected_node else tokens.grid_border,

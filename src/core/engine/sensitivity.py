@@ -37,8 +37,14 @@ def _scenario_for_delta(
     delta: float,
     *,
     base: ScenarioConfig | None = None,
+    base_discount_rate: float | None = None,
 ) -> ScenarioConfig:
-    """Build a `ScenarioConfig` applying relative `delta` (or absolute delta for discount_rate)."""
+    """Build a `ScenarioConfig` applying relative `delta` to the target variable.
+
+    For `discount_rate`, when `base_discount_rate` is provided, `delta` is treated
+    as a relative multiplier (`r * (1 + delta) -> disc_delta = r * delta`); otherwise
+    it is added directly as an absolute percentage-point delta.
+    """
     factor = max(1e-6, 1.0 + delta)
     price_mult = base.price_multiplier if base is not None else 1.0
     volume_mult = base.volume_multiplier if base is not None else 1.0
@@ -59,7 +65,10 @@ def _scenario_for_delta(
     elif variable == "fx":
         fx_mult *= factor
     elif variable == "discount_rate":
-        disc_delta += delta
+        if base_discount_rate is not None:
+            disc_delta += base_discount_rate * delta
+        else:
+            disc_delta += delta
     elif variable.startswith("node:"):
         node_id = variable.split(":", 1)[1]
         node_mults[node_id] = node_mults.get(node_id, 1.0) * factor
@@ -83,11 +92,14 @@ def run_1d_sweep(
     project: Project,
     variable: str,
     deltas: Sequence[float] = (-0.3, -0.2, -0.1, 0.0, 0.1, 0.2, 0.3),
+    *,
+    relative_discount_rate: bool = False,
 ) -> list[SweepPoint]:
-    """Evaluate NPV and IRR across a 1D sequence of relative deltas."""
+    """Evaluate NPV and IRR across a 1D sequence of deltas."""
+    base_r = project.discounting.discount_rate_total_inv if relative_discount_rate else None
     points: list[SweepPoint] = []
     for delta in deltas:
-        scen = _scenario_for_delta(variable, delta)
+        scen = _scenario_for_delta(variable, delta, base_discount_rate=base_r)
         res = run_financial_engine(project, scenario=scen, include_economic=False)
         points.append(
             SweepPoint(
@@ -108,11 +120,16 @@ def find_switching_value(
     target_npv: float = 0.0,
     lower: float = -0.9,
     upper: float = 2.0,
+    relative_discount_rate: bool = False,
 ) -> SwitchingValueResult:
-    """Solve for the relative delta where `NPV_total_investment == target_npv` via `brentq`."""
-
-    eff_lower = max(lower, -0.5) if variable == "discount_rate" else lower
-    eff_upper = min(upper, 1.0) if variable == "discount_rate" else upper
+    """Solve for the delta where `NPV_total_investment == target_npv` via `brentq`."""
+    base_r = project.discounting.discount_rate_total_inv if relative_discount_rate else None
+    if variable == "discount_rate" and not relative_discount_rate:
+        eff_lower = max(lower, -0.5)
+        eff_upper = min(upper, 1.0)
+    else:
+        eff_lower = lower
+        eff_upper = upper
     if eff_lower >= eff_upper:
         return SwitchingValueResult(
             variable=variable,
@@ -123,7 +140,7 @@ def find_switching_value(
         )
 
     def objective(delta: float) -> float:
-        scen = _scenario_for_delta(variable, delta)
+        scen = _scenario_for_delta(variable, delta, base_discount_rate=base_r)
         res = run_financial_engine(project, scenario=scen, include_economic=False)
         return res.kpis.npv_total_investment - target_npv
 

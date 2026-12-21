@@ -322,8 +322,8 @@ class ChartsView:
         sweeps: dict[str, list[SweepPoint]] = {}
         switching: dict[str, SwitchingValueResult] = {}
         for var in variables:
-            sweeps[var] = run_1d_sweep(proj, var, SPIDER_DELTAS)
-            switching[var] = find_switching_value(proj, var)
+            sweeps[var] = run_1d_sweep(proj, var, SPIDER_DELTAS, relative_discount_rate=True)
+            switching[var] = find_switching_value(proj, var, relative_discount_rate=True)
         self._spider_sweeps = sweeps
         self._switching_cache = switching
         self._spider_cache_key = key
@@ -859,17 +859,34 @@ class ChartsView:
 
         header_cells: list[ft.Control] = [
             ft.Container(
-                width=120,
-                height=44,
+                width=144,
+                height=48,
                 bgcolor=tokens.table_header,
                 border=ft.Border.all(0.5, tokens.grid_border),
+                padding=ft.Padding.symmetric(horizontal=6, vertical=4),
                 alignment=ft.Alignment.CENTER,
-                content=ft.Text(
-                    f"{self._var_label(self._state.heatmap_y_var)[:10]} \\ "
-                    f"{self._var_label(self._state.heatmap_x_var)[:10]}",
-                    size=11,
-                    weight=ft.FontWeight.BOLD,
-                    color=tokens.text_primary,
+                content=ft.Column(
+                    spacing=1,
+                    tight=True,
+                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                    controls=[
+                        ft.Text(
+                            f"↓ {self._var_label(self._state.heatmap_y_var)}",
+                            size=10,
+                            weight=ft.FontWeight.BOLD,
+                            color=tokens.text_secondary,
+                            max_lines=1,
+                            overflow=ft.TextOverflow.ELLIPSIS,
+                        ),
+                        ft.Text(
+                            f"→ {self._var_label(self._state.heatmap_x_var)}",
+                            size=10,
+                            weight=ft.FontWeight.BOLD,
+                            color=tokens.text_primary,
+                            max_lines=1,
+                            overflow=ft.TextOverflow.ELLIPSIS,
+                        ),
+                    ],
                 ),
             )
         ]
@@ -894,7 +911,7 @@ class ChartsView:
         for dy, row_pts in zip(HEATMAP_DELTAS, self._heatmap_grid, strict=False):
             row_cells: list[ft.Control] = [
                 ft.Container(
-                    width=120,
+                    width=144,
                     height=48,
                     bgcolor=tokens.table_header,
                     border=ft.Border.all(0.5, tokens.grid_border),
@@ -1081,9 +1098,11 @@ class ChartsView:
             )
         )
 
-        if bep.bep_utilization is not None and 0.0 <= bep.bep_utilization <= max_u:
-            bx = _sx(bep.bep_utilization)
-            by = _sy(bep.revenue_full * bep.bep_utilization)
+        spread = bep.revenue_full - bep.variable_cost_full
+        dot_u = (bep.fixed_cost / spread) if spread > 1e-9 else bep.bep_utilization
+        if dot_u is not None and 0.0 <= dot_u <= max_u:
+            bx = _sx(dot_u)
+            by = _sy(bep.revenue_full * dot_u)
             shapes.append(
                 fc.Line(
                     bx,
@@ -1106,9 +1125,7 @@ class ChartsView:
                     paint=ft.Paint(color=tokens.action_accent, style=ft.PaintingStyle.FILL),
                 )
             )
-            bep_pct_str = format_number(
-                bep.bep_utilization * 100.0, decimals=1, persian_digits=persian
-            )
+            bep_pct_str = format_number(dot_u * 100.0, decimals=1, persian_digits=persian)
             bep_lbl = f"BEP {bep_pct_str}%"
             shapes.append(
                 self._canvas_text(

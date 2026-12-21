@@ -79,14 +79,22 @@ _SCEN_FALLBACK_FA: dict[str, str] = {
 }
 
 
-@lru_cache(maxsize=4)
-def _embedded_logo_data_uri(filename: str) -> str:
-    """Return an inline base64 PNG data URI for a brand logo asset if available."""
+def _resolve_logo_path(filename: str) -> Path | None:
+    """Return the path to a brand logo PNG (preferring bundled `_brand` for WASM)."""
     for directory in (_BUNDLED_LOGO_DIR, _ASSETS_LOGO_DIR):
         logo_path = directory / filename
         if logo_path.is_file():
-            b64 = base64.b64encode(logo_path.read_bytes()).decode("ascii")
-            return f"data:image/png;base64,{b64}"
+            return logo_path
+    return None
+
+
+@lru_cache(maxsize=4)
+def _embedded_logo_data_uri(filename: str) -> str:
+    """Return an inline base64 PNG data URI for a brand logo asset if available."""
+    logo_path = _resolve_logo_path(filename)
+    if logo_path is not None:
+        b64 = base64.b64encode(logo_path.read_bytes()).decode("ascii")
+        return f"data:image/png;base64,{b64}"
     return ""
 
 
@@ -387,20 +395,23 @@ def generate_html_report(
     )
     irr_txt = _pct_out(kpis.irr_total_investment.value, kpis.irr_total_investment.converged)
     eq_irr_txt = _pct_out(kpis.irr_equity.value, kpis.irr_equity.converged)
+    na_lbl = "ندارد" if is_fa else "N/A"
+    yrs_lbl = "سال" if is_fa else "yrs"
     dyn_pb_txt = (
-        f"{_fmt_num(kpis.dynamic_payback_periods, decimals=1, persian_digits=persian_digits)} yrs"
+        f"{_fmt_num(kpis.dynamic_payback_periods, decimals=1, persian_digits=persian_digits)} "
+        f"{yrs_lbl}"
         if kpis.dynamic_payback_periods is not None
-        else "N/A"
+        else na_lbl
     )
     bep_txt = (
         f"{_fmt_num(kpis.break_even_utilization_avg * 100.0, decimals=1, persian_digits=persian_digits)}%"  # noqa: E501
         if kpis.break_even_utilization_avg is not None
-        else "N/A"
+        else na_lbl
     )
     dscr_txt = (
         f"{_fmt_num(kpis.min_dscr, decimals=2, persian_digits=persian_digits)}x"
         if kpis.min_dscr is not None
-        else "N/A"
+        else na_lbl
     )
     enpv_txt = (
         f"{_fmt_num((kpis.economic_npv or 0.0) / divisor, persian_digits=persian_digits)} {ccy}"
@@ -512,31 +523,31 @@ def generate_html_report(
   * {{ box-sizing: border-box; }}
   body {{
     font-family: 'Vazirmatn', system-ui, -apple-system, 'Segoe UI', sans-serif;
-    margin: 0; padding: 20px; color: #0F172A; background: #F8FAFC;
+    margin: 0; padding: 20px; color: #0B1F3A; background: #F2F5F8;
     font-variant-numeric: tabular-nums; line-height: 1.45;
   }}
   .container {{
     width: 100%; max-width: 1180px; margin: 0 auto; background: #FFFFFF;
-    padding: 24px; border-radius: 10px; border: 1px solid #CBD5E1;
+    padding: 24px; border-radius: 10px; border: 1px solid #D4DDE6;
   }}
   .cover-header {{
     display: flex; justify-content: space-between; align-items: center; gap: 16px;
-    border-bottom: 2px solid #1E3A5F; padding-bottom: 14px; margin-bottom: 18px;
+    border-bottom: 3px solid #0A7E73; padding-bottom: 14px; margin-bottom: 18px;
   }}
   .brand-header-group {{
     display: flex; align-items: center; gap: 14px;
   }}
   .cover-logo {{ width: auto; object-fit: contain; flex-shrink: 0; }}
-  h1 {{ margin: 0; font-size: 22px; color: #1E3A5F; }}
+  h1 {{ margin: 0; font-size: 22px; color: #0F2D59; }}
   h2 {{
-    margin: 18px 0 10px; font-size: 15.5px; color: #1E3A5F;
-    border-bottom: 1px solid #E2E8F0; padding-bottom: 4px;
+    margin: 18px 0 10px; font-size: 15.5px; color: #0F2D59;
+    border-bottom: 1px solid #D4DDE6; padding-bottom: 4px;
   }}
-  h3 {{ margin: 12px 0 6px; font-size: 13.5px; color: #0F172A; }}
-  .subtitle {{ margin: 4px 0 0; color: #475569; font-size: 13px; }}
-  .meta-line {{ font-size: 12px; color: #475569; margin-bottom: 14px; }}
+  h3 {{ margin: 12px 0 6px; font-size: 13.5px; color: #0B1F3A; }}
+  .subtitle {{ margin: 4px 0 0; color: #4B5D73; font-size: 13px; }}
+  .meta-line {{ font-size: 12px; color: #4B5D73; margin-bottom: 14px; }}
   .print-btn {{
-    background: #0F62FE; color: #FFFFFF; border: none; padding: 9px 16px;
+    background: #0A7E73; color: #FFFFFF; border: none; padding: 9px 16px;
     border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;
   }}
   .kpi-grid {{
@@ -547,13 +558,14 @@ def generate_html_report(
     .kpi-grid {{ grid-template-columns: repeat(2, 1fr); }}
   }}
   .kpi-card {{
-    background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 8px; padding: 10px 12px;
+    background: #F6F9FB; border: 1px solid #D4DDE6; border-top: 3px solid #0A7E73;
+    border-radius: 8px; padding: 10px 12px;
   }}
-  .kpi-lbl {{ font-size: 11px; color: #475569; }}
-  .kpi-val {{ font-size: 16px; font-weight: 700; color: #1E3A5F; margin-top: 4px; }}
+  .kpi-lbl {{ font-size: 11px; color: #4B5D73; }}
+  .kpi-val {{ font-size: 16px; font-weight: 700; color: #0F2D59; margin-top: 4px; }}
   .chart-grid {{ display: grid; grid-template-columns: 1fr; gap: 14px; margin-bottom: 16px; }}
   .chart-card {{
-    border: 1px solid #E2E8F0; border-radius: 8px; padding: 10px;
+    border: 1px solid #D4DDE6; border-radius: 8px; padding: 10px;
     background: #FFFFFF; break-inside: avoid; page-break-inside: avoid;
   }}
   .chart-card svg {{
@@ -566,19 +578,19 @@ def generate_html_report(
   table.sched-table.sched-md {{ font-size: 9.5px; }}
   table.sched-table.sched-lg {{ font-size: 8.4px; }}
   th, td {{
-    border: 1px solid #CBD5E1; padding: 4px 5px; text-align: end; white-space: nowrap;
+    border: 1px solid #D4DDE6; padding: 4px 5px; text-align: end; white-space: nowrap;
   }}
   table.sched-table th, table.sched-table td {{
     padding: 4px 3px; overflow: hidden; text-overflow: ellipsis;
   }}
-  th {{ background: #1E3A5F; color: #FFFFFF; font-weight: 600; }}
+  th {{ background: #0F2D59; color: #FFFFFF; font-weight: 600; }}
   th.lbl, td.lbl {{
     text-align: start; font-weight: 500; white-space: normal; word-break: break-word;
     line-height: 1.3;
   }}
-  tr.total-row td {{ background: #EEF3F8; font-weight: 700; }}
-  tr.section-row td {{ background: #E8EEF5; font-weight: 700; }}
-  td.neg {{ color: #C62828; }}
+  tr.total-row td {{ background: #EBF2F4; font-weight: 700; border-top: 1.5px solid #0F2D59; }}
+  tr.section-row td {{ background: #E6EEF2; font-weight: 700; }}
+  td.neg {{ color: #B91C1C; }}
   html[dir="rtl"] td:not(.lbl) {{ direction: ltr; text-align: left; unicode-bidi: embed; }}
   .page-break {{ page-break-before: always; break-before: page; }}
   .schedule-block {{ page-break-inside: avoid; break-inside: avoid; margin-bottom: 14px; }}
@@ -687,8 +699,8 @@ def generate_summary_pdf_bytes(
     pdf.set_auto_page_break(auto=True, margin=14)
     pdf.add_page()
 
-    logo_path = _ASSETS_LOGO_DIR / "top_mark.png"
-    if logo_path.is_file():
+    logo_path = _resolve_logo_path("top_mark.png")
+    if logo_path is not None:
         with contextlib.suppress(Exception):
             pdf.image(str(logo_path), x=pdf.w - 28, y=10, w=15)
 

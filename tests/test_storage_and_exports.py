@@ -409,6 +409,13 @@ def test_html_and_pdf_reports_contain_key_sections_and_svgs() -> None:
     assert 'dir="rtl"' in html_fa
     assert "<svg" in html_fa
     assert project.name.fa in html_fa
+    assert " yrs<" not in html_fa
+    assert ">N/A<" not in html_fa
+
+    from core.export.html_pdf_reporter import _resolve_logo_path
+
+    resolved_logo = _resolve_logo_path("top_mark.png")
+    assert resolved_logo is not None and resolved_logo.is_file()
 
     pdf_bytes = generate_summary_pdf_bytes(project, results, language="en")
     assert pdf_bytes.startswith(b"%PDF")

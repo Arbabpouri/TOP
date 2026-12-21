@@ -149,6 +149,20 @@ def test_sensitivity_sweeps_brent_switching_and_2d_grid() -> None:
     assert sw_disc.delta is not None
     assert -0.5 <= sw_disc.delta <= 1.0
 
+    # Relative discount-rate sweep keeps Spider axis comparable across all variables
+    rel_disc = run_1d_sweep(proj, "discount_rate", (-0.3, 0.0, 0.3), relative_discount_rate=True)
+    assert rel_disc[0].npv_total_investment > rel_disc[1].npv_total_investment
+    assert rel_disc[1].npv_total_investment == pytest.approx(base.kpis.npv_total_investment)
+    assert rel_disc[2].npv_total_investment < rel_disc[1].npv_total_investment
+    # Base discount rate is 12%, so -30% relative = 8.4% (not -18%)
+    assert rel_disc[0].npv_total_investment < 10.0 * base.kpis.npv_total_investment
+    sw_disc_rel = find_switching_value(proj, "discount_rate", relative_discount_rate=True)
+    assert sw_disc_rel.converged is True
+    assert sw_disc_rel.delta is not None
+    assert proj.discounting.discount_rate_total_inv * (1.0 + sw_disc_rel.delta) == pytest.approx(
+        base.kpis.irr_total_investment.value, abs=1e-4
+    )
+
     grid = run_2d_grid(proj, "price", (-0.1, 0.0, 0.1), "capex", (-0.1, 0.0, 0.1))
     assert len(grid) == 3
     assert len(grid[0]) == 3

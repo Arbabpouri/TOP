@@ -52,14 +52,19 @@ class TopBar:
             fit=ft.BoxFit.CONTAIN,
             semantics_label="TOP Logo",
         )
-        self._brand_text = ft.Text(weight=ft.FontWeight.BOLD, size=14)
+        self._brand_text = ft.Text(
+            weight=ft.FontWeight.BOLD,
+            size=14,
+            max_lines=1,
+            no_wrap=True,
+        )
         self._brand_badge = ft.Container(
-            padding=ft.Padding.symmetric(horizontal=6, vertical=3),
-            border_radius=6,
+            padding=ft.Padding.symmetric(horizontal=8, vertical=4),
+            border_radius=8,
             ink=self._on_open_about is not None,
             on_click=self._on_open_about,
             content=ft.Row(
-                spacing=6,
+                spacing=7,
                 tight=True,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 controls=[self._brand_logo, self._brand_text],
@@ -69,6 +74,7 @@ class TopBar:
             size=14,
             weight=ft.FontWeight.W_500,
             max_lines=1,
+            no_wrap=True,
             overflow=ft.TextOverflow.ELLIPSIS,
             expand=True,
         )
@@ -93,15 +99,17 @@ class TopBar:
         )
         self._theme_btn = ft.IconButton(on_click=self._on_toggle_theme)
 
+        self._action_divider = ft.Container(width=1, height=20)
+
         self.control = ft.Container(
-            height=52,
-            padding=ft.Padding.symmetric(horizontal=12),
+            height=54,
+            padding=ft.Padding.symmetric(horizontal=14),
             content=ft.Row(
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 controls=[
                     ft.Row(
-                        spacing=8,
+                        spacing=10,
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         expand=True,
                         controls=[
@@ -112,12 +120,15 @@ class TopBar:
                     ),
                     ft.Row(
                         spacing=2,
+                        tight=True,
+                        scroll=ft.ScrollMode.AUTO,
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         controls=[
                             self._projects_btn,
                             self._export_btn,
                             self._undo_btn,
                             self._redo_btn,
+                            self._action_divider,
                             self._digits_btn,
                             self._calendar_btn,
                             self._lang_btn,
@@ -135,7 +146,8 @@ class TopBar:
         tokens = self._state.tokens
 
         self.control.bgcolor = tokens.topbar_bg
-        self.control.border = ft.Border(bottom=ft.BorderSide(1, tokens.grid_border))
+        self.control.border = ft.Border(bottom=ft.BorderSide(2, tokens.action_accent))
+        self._action_divider.bgcolor = ft.Colors.with_opacity(0.22, tokens.topbar_text)
 
         self._menu_btn.visible = self._state.is_compact
         self._menu_btn.icon_color = tokens.topbar_text
@@ -144,6 +156,10 @@ class TopBar:
         self._brand_logo.src = get_logo_asset("mark", "dark")
         self._brand_text.value = t("app.title")
         self._brand_text.color = tokens.topbar_text
+        self._brand_badge.bgcolor = ft.Colors.with_opacity(0.10, tokens.topbar_text)
+        self._brand_badge.border = ft.Border.all(
+            1, ft.Colors.with_opacity(0.18, tokens.topbar_text)
+        )
         self._brand_badge.tooltip = (
             t("topbar.about_tooltip") if self._on_open_about is not None else None
         )
@@ -153,47 +169,61 @@ class TopBar:
         self._project_title.value = f"{title_text}{dirty_mark}"
         self._project_title.color = tokens.topbar_text
 
+        btn_style = ft.ButtonStyle(
+            color=tokens.topbar_text,
+            padding=ft.Padding.symmetric(horizontal=8, vertical=0),
+            visual_density=ft.VisualDensity.COMPACT,
+            text_style=ft.TextStyle(size=12.5, weight=ft.FontWeight.W_500),
+        )
+        disabled_topbar_fg = ft.Colors.with_opacity(0.38, tokens.topbar_text)
+
         self._projects_btn.visible = self._on_open_projects is not None
-        self._projects_btn.content = t("topbar.projects")
+        self._projects_btn.content = ft.Text(t("topbar.projects"), max_lines=1, no_wrap=True)
         self._projects_btn.tooltip = t("topbar.projects_tooltip")
-        self._projects_btn.style = ft.ButtonStyle(color=tokens.topbar_text)
+        self._projects_btn.style = btn_style
 
         self._export_btn.visible = self._on_open_export is not None
-        self._export_btn.content = t("topbar.export")
+        self._export_btn.content = ft.Text(t("topbar.export"), max_lines=1, no_wrap=True)
         self._export_btn.tooltip = t("topbar.export_tooltip")
-        self._export_btn.style = ft.ButtonStyle(color=tokens.topbar_text)
+        self._export_btn.style = btn_style
 
         self._undo_btn.visible = self._on_undo is not None
         self._undo_btn.disabled = not self._state.undo.can_undo
         self._undo_btn.icon_color = (
-            tokens.topbar_text if self._state.undo.can_undo else tokens.text_secondary
+            tokens.topbar_text if self._state.undo.can_undo else disabled_topbar_fg
         )
         self._undo_btn.tooltip = t("topbar.undo_tooltip")
 
         self._redo_btn.visible = self._on_redo is not None
         self._redo_btn.disabled = not self._state.undo.can_redo
         self._redo_btn.icon_color = (
-            tokens.topbar_text if self._state.undo.can_redo else tokens.text_secondary
+            tokens.topbar_text if self._state.undo.can_redo else disabled_topbar_fg
         )
         self._redo_btn.tooltip = t("topbar.redo_tooltip")
 
-        self._digits_btn.content = t(
-            "topbar.digits_persian" if self._state.persian_digits else "topbar.digits_latin"
+        self._digits_btn.content = ft.Text(
+            t("topbar.digits_persian" if self._state.persian_digits else "topbar.digits_latin"),
+            max_lines=1,
+            no_wrap=True,
         )
         self._digits_btn.tooltip = t("topbar.digits_tooltip")
-        self._digits_btn.style = ft.ButtonStyle(color=tokens.topbar_text)
+        self._digits_btn.style = btn_style
 
-        self._calendar_btn.content = t(
-            "topbar.calendar_jalali"
-            if self._state.calendar == "jalali"
-            else "topbar.calendar_gregorian"
+        self._calendar_btn.content = ft.Text(
+            t(
+                "topbar.calendar_jalali"
+                if self._state.calendar == "jalali"
+                else "topbar.calendar_gregorian"
+            ),
+            max_lines=1,
+            no_wrap=True,
         )
         self._calendar_btn.tooltip = t("topbar.calendar_tooltip")
-        self._calendar_btn.style = ft.ButtonStyle(color=tokens.topbar_text)
+        self._calendar_btn.style = btn_style
 
-        self._lang_btn.content = t("topbar.language_toggle")
+        self._lang_btn.content = ft.Text(t("topbar.language_toggle"), max_lines=1, no_wrap=True)
         self._lang_btn.tooltip = t("topbar.language_tooltip")
-        self._lang_btn.style = ft.ButtonStyle(color=tokens.topbar_text)
+        self._lang_btn.style = btn_style
 
         self._theme_btn.icon = (
             ft.Icons.LIGHT_MODE if self._state.theme_mode == "dark" else ft.Icons.DARK_MODE

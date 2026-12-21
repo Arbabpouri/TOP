@@ -36,13 +36,13 @@ def get_logo_asset(variant: LogoVariant, theme_mode: ThemeName) -> str:
 
 @dataclass(frozen=True, slots=True)
 class StatusDotColors:
-    """Semantic status dot palette (Rule 03)."""
+    """Semantic status dot palette aligned with the TOP brand mark."""
 
     empty: str = "#94A3B8"
     populated: str = "#0284C7"
-    valid: str = "#16A34A"
+    valid: str = "#059669"
     warning: str = "#D97706"
-    error: str = "#DC2626"
+    error: str = "#B91C1C"
 
     def for_status(self, status: NodeStatus) -> str:
         """Return the hex color for a node status."""
@@ -70,6 +70,8 @@ class ThemeTokens:
     primary: str
     on_primary: str
     action_accent: str
+    brand_gold: str
+    brand_emerald: str
     grid_border: str
     table_header: str
     total_row_bg: str
@@ -91,69 +93,75 @@ class ThemeTokens:
     responsive_breakpoint: int = 1024
 
 
+# Palette sampled directly from assets/logo/top_mark.png (deep navy, emerald-teal, apex gold).
 LIGHT_TOKENS = ThemeTokens(
     name="light",
-    app_bg="#F4F6F9",
+    app_bg="#F2F5F8",
     surface="#FFFFFF",
-    surface_subtle="#F8FAFC",
-    primary="#1E3A5F",
+    surface_subtle="#F6F9FB",
+    primary="#0F2D59",
     on_primary="#FFFFFF",
-    action_accent="#0F62FE",
-    grid_border="#D5DCE6",
-    table_header="#E8EEF5",
-    total_row_bg="#EEF3F8",
-    total_row_text="#0F172A",
-    negative="#C62828",
-    text_primary="#0F172A",
-    text_secondary="#475569",
-    selected_bg="#E2ECF7",
-    topbar_bg="#1E3A5F",
-    topbar_text="#FFFFFF",
-    statusbar_bg="#E8EEF5",
-    chart_secondary="#7C3AED",
+    action_accent="#0A7E73",
+    brand_gold="#D97706",
+    brand_emerald="#059669",
+    grid_border="#D4DDE6",
+    table_header="#E6EEF2",
+    total_row_bg="#EBF2F4",
+    total_row_text="#0B1F3A",
+    negative="#B91C1C",
+    text_primary="#0B1F3A",
+    text_secondary="#4B5D73",
+    selected_bg="#E0F2F0",
+    topbar_bg="#0B1F3A",
+    topbar_text="#F8FAFC",
+    statusbar_bg="#E6EEF2",
+    chart_secondary="#6366F1",
     chart_palette=(
-        "#0F62FE",
-        "#16A34A",
-        "#D97706",
-        "#C62828",
-        "#7C3AED",
+        "#0F2D59",
+        "#059669",
         "#0891B2",
-        "#DB2777",
+        "#D97706",
+        "#B91C1C",
+        "#6366F1",
+        "#0D9488",
     ),
-    heatmap_pos_bg=("#DCFCE7", "#BBF7D0", "#86EFAC"),
+    heatmap_pos_bg=("#DCFCE7", "#A7F3D0", "#6EE7B7"),
     heatmap_neg_bg=("#FEE2E2", "#FECACA", "#FCA5A5"),
 )
 
+# Palette sampled directly from assets/logo/top_mark_dark.png (sky blue, emerald-teal, gold).
 DARK_TOKENS = ThemeTokens(
     name="dark",
-    app_bg="#0F172A",
-    surface="#1E293B",
-    surface_subtle="#162032",
+    app_bg="#07111F",
+    surface="#0E1B2E",
+    surface_subtle="#0B1626",
     primary="#38BDF8",
-    on_primary="#0F172A",
-    action_accent="#38BDF8",
-    grid_border="#334155",
-    table_header="#243247",
-    total_row_bg="#1E293B",
-    total_row_text="#F1F5F9",
+    on_primary="#07111F",
+    action_accent="#14B8A6",
+    brand_gold="#FBBF24",
+    brand_emerald="#34D399",
+    grid_border="#1E324D",
+    table_header="#13253D",
+    total_row_bg="#102036",
+    total_row_text="#EBF3F9",
     negative="#F87171",
-    text_primary="#F1F5F9",
-    text_secondary="#94A3B8",
-    selected_bg="#1E3A5F",
-    topbar_bg="#0B1220",
-    topbar_text="#F1F5F9",
-    statusbar_bg="#162032",
+    text_primary="#EBF3F9",
+    text_secondary="#8CA3BD",
+    selected_bg="#0D3438",
+    topbar_bg="#050C17",
+    topbar_text="#EBF3F9",
+    statusbar_bg="#0B1626",
     chart_secondary="#A78BFA",
     chart_palette=(
         "#38BDF8",
-        "#4ADE80",
+        "#34D399",
         "#FBBF24",
+        "#22D3EE",
         "#F87171",
         "#A78BFA",
-        "#22D3EE",
-        "#F472B6",
+        "#2DD4BF",
     ),
-    heatmap_pos_bg=("#14532D", "#166534", "#15803D"),
+    heatmap_pos_bg=("#064E3B", "#047857", "#059669"),
     heatmap_neg_bg=("#450A0A", "#7F1D1D", "#991B1B"),
 )
 
@@ -177,6 +185,7 @@ def build_flet_theme(theme_mode: ThemeName, *, font_family: str = FONT_FAMILY_NA
             on_primary=tokens.on_primary,
             secondary=tokens.action_accent,
             on_secondary=tokens.on_primary,
+            tertiary=tokens.brand_gold,
             surface=tokens.surface,
             on_surface=tokens.text_primary,
             on_surface_variant=tokens.text_secondary,

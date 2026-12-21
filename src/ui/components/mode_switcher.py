@@ -30,7 +30,12 @@ class ModeSwitcher:
 
         for mode_id, _, icon_data in _MODES:
             icon = ft.Icon(icon_data, size=18)
-            label = ft.Text(size=13, weight=ft.FontWeight.W_600)
+            label = ft.Text(
+                size=13,
+                weight=ft.FontWeight.W_600,
+                max_lines=1,
+                no_wrap=True,
+            )
             btn = ft.Container(
                 data=mode_id,
                 ink=True,

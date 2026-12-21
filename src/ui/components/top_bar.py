@@ -146,8 +146,8 @@ class TopBar:
         tokens = self._state.tokens
 
         self.control.bgcolor = tokens.topbar_bg
-        self.control.border = ft.Border(bottom=ft.BorderSide(2, tokens.action_accent))
-        self._action_divider.bgcolor = ft.Colors.with_opacity(0.22, tokens.topbar_text)
+        self.control.border = ft.Border(bottom=ft.BorderSide(2.5, tokens.brand_gold))
+        self._action_divider.bgcolor = ft.Colors.with_opacity(0.32, tokens.brand_gold)
 
         self._menu_btn.visible = self._state.is_compact
         self._menu_btn.icon_color = tokens.topbar_text
@@ -155,11 +155,11 @@ class TopBar:
 
         self._brand_logo.src = get_logo_asset("mark", "dark")
         self._brand_text.value = t("app.title")
-        self._brand_text.color = tokens.topbar_text
-        self._brand_badge.bgcolor = ft.Colors.with_opacity(0.10, tokens.topbar_text)
-        self._brand_badge.border = ft.Border.all(
-            1, ft.Colors.with_opacity(0.18, tokens.topbar_text)
+        self._brand_text.color = (
+            tokens.brand_gold if self._state.theme_mode == "dark" else "#FCD34D"
         )
+        self._brand_badge.bgcolor = ft.Colors.with_opacity(0.10, tokens.brand_gold)
+        self._brand_badge.border = ft.Border.all(1, ft.Colors.with_opacity(0.50, tokens.brand_gold))
         self._brand_badge.tooltip = (
             t("topbar.about_tooltip") if self._on_open_about is not None else None
         )

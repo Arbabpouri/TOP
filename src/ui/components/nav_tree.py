@@ -151,20 +151,20 @@ class NavTree:
                 ),
             )
 
-        accent_edge = ft.BorderSide(3, tokens.action_accent)
+        accent_edge = ft.BorderSide(3.5, tokens.brand_gold)
         sel_border = (
             ft.Border(
                 right=accent_edge,
-                top=ft.BorderSide(0.5, tokens.grid_border),
-                bottom=ft.BorderSide(0.5, tokens.grid_border),
-                left=ft.BorderSide(0.5, tokens.grid_border),
+                top=ft.BorderSide(0.5, ft.Colors.with_opacity(0.45, tokens.brand_gold)),
+                bottom=ft.BorderSide(0.5, ft.Colors.with_opacity(0.45, tokens.brand_gold)),
+                left=ft.BorderSide(0.5, ft.Colors.with_opacity(0.45, tokens.brand_gold)),
             )
             if self._state.rtl
             else ft.Border(
                 left=accent_edge,
-                top=ft.BorderSide(0.5, tokens.grid_border),
-                bottom=ft.BorderSide(0.5, tokens.grid_border),
-                right=ft.BorderSide(0.5, tokens.grid_border),
+                top=ft.BorderSide(0.5, ft.Colors.with_opacity(0.45, tokens.brand_gold)),
+                bottom=ft.BorderSide(0.5, ft.Colors.with_opacity(0.45, tokens.brand_gold)),
+                right=ft.BorderSide(0.5, ft.Colors.with_opacity(0.45, tokens.brand_gold)),
             )
         )
         return ft.Container(
@@ -184,7 +184,7 @@ class NavTree:
                     ft.Icon(
                         icon_data,
                         size=17,
-                        color=tokens.action_accent if selected else tokens.text_secondary,
+                        color=tokens.brand_emerald if selected else tokens.text_secondary,
                     ),
                     ft.Text(
                         value=t(node.title_key),

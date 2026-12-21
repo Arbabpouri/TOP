@@ -151,6 +151,22 @@ class NavTree:
                 ),
             )
 
+        accent_edge = ft.BorderSide(3, tokens.action_accent)
+        sel_border = (
+            ft.Border(
+                right=accent_edge,
+                top=ft.BorderSide(0.5, tokens.grid_border),
+                bottom=ft.BorderSide(0.5, tokens.grid_border),
+                left=ft.BorderSide(0.5, tokens.grid_border),
+            )
+            if self._state.rtl
+            else ft.Border(
+                left=accent_edge,
+                top=ft.BorderSide(0.5, tokens.grid_border),
+                bottom=ft.BorderSide(0.5, tokens.grid_border),
+                right=ft.BorderSide(0.5, tokens.grid_border),
+            )
+        )
         return ft.Container(
             data=node.id,
             ink=True,
@@ -158,7 +174,7 @@ class NavTree:
             padding=ft.Padding.symmetric(horizontal=10, vertical=8),
             margin=ft.Margin.symmetric(horizontal=8, vertical=1),
             bgcolor=tokens.selected_bg if selected else None,
-            border=ft.Border.all(1, tokens.primary if selected else ft.Colors.TRANSPARENT),
+            border=sel_border if selected else ft.Border.all(1, ft.Colors.TRANSPARENT),
             on_click=click_handler,
             content=ft.Row(
                 spacing=8,
@@ -168,7 +184,7 @@ class NavTree:
                     ft.Icon(
                         icon_data,
                         size=17,
-                        color=tokens.primary if selected else tokens.text_secondary,
+                        color=tokens.action_accent if selected else tokens.text_secondary,
                     ),
                     ft.Text(
                         value=t(node.title_key),

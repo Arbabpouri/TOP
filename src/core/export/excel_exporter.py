@@ -53,10 +53,10 @@ _SHEET_TITLES: dict[str, tuple[str, str]] = {
     "economic_analysis": ("12. Economic ENPV", "۱۲. تحلیل اقتصادی"),
 }
 
-_HEADER_FILL = PatternFill(start_color="1E3A5F", end_color="1E3A5F", fill_type="solid")
-_SUBHEADER_FILL = PatternFill(start_color="E8EEF5", end_color="E8EEF5", fill_type="solid")
-_TOTAL_FILL = PatternFill(start_color="EEF3F8", end_color="EEF3F8", fill_type="solid")
-_THIN_SIDE = Side(style="thin", color="CBD5E1")
+_HEADER_FILL = PatternFill(start_color="0F2D59", end_color="0F2D59", fill_type="solid")
+_SUBHEADER_FILL = PatternFill(start_color="E6EEF2", end_color="E6EEF2", fill_type="solid")
+_TOTAL_FILL = PatternFill(start_color="EBF2F4", end_color="EBF2F4", fill_type="solid")
+_THIN_SIDE = Side(style="thin", color="D4DDE6")
 _CELL_BORDER = Border(left=_THIN_SIDE, right=_THIN_SIDE, top=_THIN_SIDE, bottom=_THIN_SIDE)
 
 

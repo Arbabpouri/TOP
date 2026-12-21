@@ -334,25 +334,29 @@ class KPIRibbon:
         cards: list[ft.Control] = []
         for spec in specs:
             if spec.tone == "positive":
-                val_color = tokens.status_dots.valid
+                val_color = tokens.brand_emerald
+                accent_bar = tokens.brand_emerald
             elif spec.tone == "negative":
                 val_color = tokens.negative
+                accent_bar = tokens.negative
             elif spec.tone == "warning":
-                val_color = tokens.status_dots.warning
+                val_color = tokens.brand_gold
+                accent_bar = tokens.brand_gold
             else:
                 val_color = tokens.primary
+                accent_bar = tokens.action_accent
 
             cards.append(
                 ft.Container(
                     col={"xs": 12, "sm": 6, "md": 4, "lg": 3},
-                    padding=12,
+                    padding=ft.Padding.symmetric(horizontal=14, vertical=12),
                     border_radius=8,
                     bgcolor=tokens.surface,
-                    border=ft.Border.all(
-                        1,
-                        tokens.status_dots.valid
-                        if spec.key == "balance" and spec.tone == "positive"
-                        else tokens.grid_border,
+                    border=ft.Border(
+                        top=ft.BorderSide(3, accent_bar),
+                        left=ft.BorderSide(1, tokens.grid_border),
+                        right=ft.BorderSide(1, tokens.grid_border),
+                        bottom=ft.BorderSide(1, tokens.grid_border),
                     ),
                     content=ft.Column(
                         spacing=4,
@@ -360,13 +364,14 @@ class KPIRibbon:
                             ft.Text(
                                 spec.label,
                                 size=11,
+                                weight=ft.FontWeight.W_500,
                                 color=tokens.text_secondary,
                                 max_lines=1,
                                 overflow=ft.TextOverflow.ELLIPSIS,
                             ),
                             ft.Text(
                                 spec.value,
-                                size=16,
+                                size=18,
                                 weight=ft.FontWeight.BOLD,
                                 color=val_color,
                                 max_lines=1,
@@ -374,7 +379,7 @@ class KPIRibbon:
                             ),
                             ft.Text(
                                 spec.subtitle,
-                                size=10,
+                                size=10.5,
                                 color=tokens.text_secondary,
                                 visible=bool(spec.subtitle),
                                 max_lines=1,

@@ -227,6 +227,23 @@ class ResultsView:
                 return tokens.table_header
             return tokens.surface
 
+        def _cell_border(row: ScheduleRow | None = None, *, is_header: bool = False) -> ft.Border:
+            if is_header:
+                return ft.Border(
+                    bottom=ft.BorderSide(2, tokens.primary),
+                    top=ft.BorderSide(0.5, tokens.grid_border),
+                    left=ft.BorderSide(0.5, tokens.grid_border),
+                    right=ft.BorderSide(0.5, tokens.grid_border),
+                )
+            if row is not None and row.is_total:
+                return ft.Border(
+                    top=ft.BorderSide(1.2, tokens.primary),
+                    bottom=ft.BorderSide(1, tokens.grid_border),
+                    left=ft.BorderSide(0.5, tokens.grid_border),
+                    right=ft.BorderSide(0.5, tokens.grid_border),
+                )
+            return ft.Border.all(0.5, tokens.grid_border)
+
         # 1) Sticky item label column
         item_cells: list[ft.Control] = [
             ft.Container(
@@ -235,7 +252,7 @@ class ResultsView:
                 bgcolor=tokens.table_header,
                 padding=ft.Padding.symmetric(horizontal=10),
                 alignment=item_align,
-                border=ft.Border.all(0.5, tokens.grid_border),
+                border=_cell_border(is_header=True),
                 content=ft.Text(
                     t("grid.item_header"),
                     size=12,
@@ -258,7 +275,7 @@ class ResultsView:
                     bgcolor=_row_bg(row),
                     padding=padding,
                     alignment=item_align,
-                    border=ft.Border.all(0.5, tokens.grid_border),
+                    border=_cell_border(row),
                     content=ft.Text(
                         row.label.get(lang),
                         size=12,
@@ -285,7 +302,7 @@ class ResultsView:
                     bgcolor=tokens.table_header,
                     padding=ft.Padding.symmetric(horizontal=8),
                     alignment=ft.Alignment.CENTER,
-                    border=ft.Border.all(0.5, tokens.grid_border),
+                    border=_cell_border(is_header=True),
                     content=ft.Text(
                         header_text,
                         size=11,
@@ -319,7 +336,7 @@ class ResultsView:
                         bgcolor=_row_bg(row),
                         padding=ft.Padding.symmetric(horizontal=8),
                         alignment=num_align,
-                        border=ft.Border.all(0.5, tokens.grid_border),
+                        border=_cell_border(row),
                         content=ft.Text(
                             cell_str,
                             size=12,
@@ -341,7 +358,7 @@ class ResultsView:
                 bgcolor=tokens.table_header,
                 padding=ft.Padding.symmetric(horizontal=8),
                 alignment=ft.Alignment.CENTER,
-                border=ft.Border.all(0.5, tokens.grid_border),
+                border=_cell_border(is_header=True),
                 content=ft.Text(
                     t("results.total_col"),
                     size=11,
@@ -374,7 +391,7 @@ class ResultsView:
                     bgcolor=tokens.total_row_bg if row.is_total else tokens.surface_subtle,
                     padding=ft.Padding.symmetric(horizontal=8),
                     alignment=num_align,
-                    border=ft.Border.all(0.5, tokens.grid_border),
+                    border=_cell_border(row),
                     content=ft.Text(
                         total_str,
                         size=12,

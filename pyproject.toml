@@ -35,8 +35,8 @@ path = "src"
 
 [tool.flet.web]
 route_url_strategy = "hash"
-pwa_background_color = "#F4F6F9"
-pwa_theme_color = "#1E3A5F"
+pwa_background_color = "#F2F5F8"
+pwa_theme_color = "#0B1F3A"
 cdn = false
 
 [tool.pytest.ini_options]

@@ -16,11 +16,11 @@
 
 **نرم‌افزار تحت‌وب امکان‌سنجی و مدل‌سازی مالی پروژه‌ها مطابق متدولوژی UNIDO COMFAR III — کاملاً سمت کاربر با پایتون، Flet و Pyodide WebAssembly**
 
-[![Version](https://img.shields.io/badge/version-1.0.0-1E3A5F?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.0-0B1F3A?style=flat-square)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.12%2B-3776AB?style=flat-square)](pyproject.toml)
 [![Flet](https://img.shields.io/badge/UI-Flet%20%2B%20Pyodide%20WASM-02569B?style=flat-square)](https://flet.dev)
-[![Methodology](https://img.shields.io/badge/methodology-UNIDO%20COMFAR%20III-0F62FE?style=flat-square)](docs/unido_financial_methodology.md)
-[![License](https://img.shields.io/badge/license-MIT-16A34A?style=flat-square)](LICENSE)
+[![Methodology](https://img.shields.io/badge/methodology-UNIDO%20COMFAR%20III-0A7E73?style=flat-square)](docs/unido_financial_methodology.md)
+[![License](https://img.shields.io/badge/license-MIT-059669?style=flat-square)](LICENSE)
 [![CI](https://github.com/Arbabpouri/TOP/actions/workflows/ci.yml/badge.svg)](https://github.com/Arbabpouri/TOP/actions/workflows/ci.yml)
 
 [**اجرای آنلاین برنامه**](https://arbabpouri.github.io/TOP/) · [**راهنمای تصویری صفحه به صفحه (فارسی)**](docs/guide/fa/README.md) · [**Visual Guide (English)**](docs/guide/en/README.md) · [**معماری سیستم**](docs/architecture.md) · [**فرمول‌ها و متدولوژی**](docs/unido_financial_methodology.md)

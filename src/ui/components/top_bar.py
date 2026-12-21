@@ -59,12 +59,12 @@ class TopBar:
             no_wrap=True,
         )
         self._brand_badge = ft.Container(
-            padding=ft.Padding.symmetric(horizontal=6, vertical=3),
-            border_radius=6,
+            padding=ft.Padding.symmetric(horizontal=8, vertical=4),
+            border_radius=8,
             ink=self._on_open_about is not None,
             on_click=self._on_open_about,
             content=ft.Row(
-                spacing=6,
+                spacing=7,
                 tight=True,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 controls=[self._brand_logo, self._brand_text],
@@ -99,15 +99,17 @@ class TopBar:
         )
         self._theme_btn = ft.IconButton(on_click=self._on_toggle_theme)
 
+        self._action_divider = ft.Container(width=1, height=20)
+
         self.control = ft.Container(
-            height=52,
-            padding=ft.Padding.symmetric(horizontal=12),
+            height=54,
+            padding=ft.Padding.symmetric(horizontal=14),
             content=ft.Row(
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 controls=[
                     ft.Row(
-                        spacing=8,
+                        spacing=10,
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         expand=True,
                         controls=[
@@ -126,6 +128,7 @@ class TopBar:
                             self._export_btn,
                             self._undo_btn,
                             self._redo_btn,
+                            self._action_divider,
                             self._digits_btn,
                             self._calendar_btn,
                             self._lang_btn,
@@ -143,7 +146,8 @@ class TopBar:
         tokens = self._state.tokens
 
         self.control.bgcolor = tokens.topbar_bg
-        self.control.border = ft.Border(bottom=ft.BorderSide(1, tokens.grid_border))
+        self.control.border = ft.Border(bottom=ft.BorderSide(2, tokens.action_accent))
+        self._action_divider.bgcolor = ft.Colors.with_opacity(0.22, tokens.topbar_text)
 
         self._menu_btn.visible = self._state.is_compact
         self._menu_btn.icon_color = tokens.topbar_text
@@ -152,6 +156,10 @@ class TopBar:
         self._brand_logo.src = get_logo_asset("mark", "dark")
         self._brand_text.value = t("app.title")
         self._brand_text.color = tokens.topbar_text
+        self._brand_badge.bgcolor = ft.Colors.with_opacity(0.10, tokens.topbar_text)
+        self._brand_badge.border = ft.Border.all(
+            1, ft.Colors.with_opacity(0.18, tokens.topbar_text)
+        )
         self._brand_badge.tooltip = (
             t("topbar.about_tooltip") if self._on_open_about is not None else None
         )

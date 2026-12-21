@@ -76,6 +76,7 @@ class SpreadsheetGrid:
         )
         self._toolbar = ft.Row(
             spacing=6,
+            run_spacing=6,
             wrap=True,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
@@ -210,17 +211,24 @@ class SpreadsheetGrid:
         self._scale_field.border_color = tokens.grid_border
         self._scale_field.color = tokens.text_primary
 
+        tool_btn_style = ft.ButtonStyle(
+            padding=ft.Padding.symmetric(horizontal=10, vertical=0),
+            visual_density=ft.VisualDensity.COMPACT,
+            text_style=ft.TextStyle(size=12, weight=ft.FontWeight.W_500),
+        )
         has_editable = self._active_editable_row() is not None
         self._toolbar.controls = [
             ft.OutlinedButton(
                 content=t("grid.fill_right"),
                 on_click=self._handle_fill_right,
                 disabled=not has_editable,
+                style=tool_btn_style,
             ),
             ft.OutlinedButton(
                 content=t("grid.fill_prod"),
                 on_click=self._handle_fill_prod,
                 disabled=not has_editable,
+                style=tool_btn_style,
             ),
             ft.Row(
                 spacing=4,
@@ -232,6 +240,7 @@ class SpreadsheetGrid:
                         content=t("grid.growth_pct"),
                         on_click=self._handle_growth,
                         disabled=not has_editable,
+                        style=tool_btn_style,
                     ),
                 ],
             ),
@@ -239,6 +248,7 @@ class SpreadsheetGrid:
                 content=t("grid.interpolate"),
                 on_click=self._handle_interpolate,
                 disabled=not has_editable,
+                style=tool_btn_style,
             ),
             ft.Row(
                 spacing=4,
@@ -250,6 +260,7 @@ class SpreadsheetGrid:
                         content=t("grid.scale"),
                         on_click=self._handle_scale,
                         disabled=not has_editable,
+                        style=tool_btn_style,
                     ),
                 ],
             ),
@@ -257,18 +268,21 @@ class SpreadsheetGrid:
                 content=t("grid.clear"),
                 on_click=self._handle_clear,
                 disabled=not has_editable,
+                style=tool_btn_style,
             ),
             ft.OutlinedButton(
                 content=t("grid.paste_tsv"),
                 icon=ft.Icons.CONTENT_PASTE,
                 on_click=self._handle_paste_tsv,
                 disabled=not has_editable,
+                style=tool_btn_style,
             ),
             ft.OutlinedButton(
                 content=t("grid.copy_tsv"),
                 icon=ft.Icons.CONTENT_COPY,
                 on_click=self._handle_copy_tsv,
                 disabled=not self._rows,
+                style=tool_btn_style,
             ),
         ]
 

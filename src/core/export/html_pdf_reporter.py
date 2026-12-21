@@ -79,14 +79,22 @@ _SCEN_FALLBACK_FA: dict[str, str] = {
 }
 
 
-@lru_cache(maxsize=4)
-def _embedded_logo_data_uri(filename: str) -> str:
-    """Return an inline base64 PNG data URI for a brand logo asset if available."""
+def _resolve_logo_path(filename: str) -> Path | None:
+    """Return the path to a brand logo PNG (preferring bundled `_brand` for WASM)."""
     for directory in (_BUNDLED_LOGO_DIR, _ASSETS_LOGO_DIR):
         logo_path = directory / filename
         if logo_path.is_file():
-            b64 = base64.b64encode(logo_path.read_bytes()).decode("ascii")
-            return f"data:image/png;base64,{b64}"
+            return logo_path
+    return None
+
+
+@lru_cache(maxsize=4)
+def _embedded_logo_data_uri(filename: str) -> str:
+    """Return an inline base64 PNG data URI for a brand logo asset if available."""
+    logo_path = _resolve_logo_path(filename)
+    if logo_path is not None:
+        b64 = base64.b64encode(logo_path.read_bytes()).decode("ascii")
+        return f"data:image/png;base64,{b64}"
     return ""
 
 
@@ -387,20 +395,23 @@ def generate_html_report(
     )
     irr_txt = _pct_out(kpis.irr_total_investment.value, kpis.irr_total_investment.converged)
     eq_irr_txt = _pct_out(kpis.irr_equity.value, kpis.irr_equity.converged)
+    na_lbl = "ندارد" if is_fa else "N/A"
+    yrs_lbl = "سال" if is_fa else "yrs"
     dyn_pb_txt = (
-        f"{_fmt_num(kpis.dynamic_payback_periods, decimals=1, persian_digits=persian_digits)} yrs"
+        f"{_fmt_num(kpis.dynamic_payback_periods, decimals=1, persian_digits=persian_digits)} "
+        f"{yrs_lbl}"
         if kpis.dynamic_payback_periods is not None
-        else "N/A"
+        else na_lbl
     )
     bep_txt = (
         f"{_fmt_num(kpis.break_even_utilization_avg * 100.0, decimals=1, persian_digits=persian_digits)}%"  # noqa: E501
         if kpis.break_even_utilization_avg is not None
-        else "N/A"
+        else na_lbl
     )
     dscr_txt = (
         f"{_fmt_num(kpis.min_dscr, decimals=2, persian_digits=persian_digits)}x"
         if kpis.min_dscr is not None
-        else "N/A"
+        else na_lbl
     )
     enpv_txt = (
         f"{_fmt_num((kpis.economic_npv or 0.0) / divisor, persian_digits=persian_digits)} {ccy}"
@@ -687,8 +698,8 @@ def generate_summary_pdf_bytes(
     pdf.set_auto_page_break(auto=True, margin=14)
     pdf.add_page()
 
-    logo_path = _ASSETS_LOGO_DIR / "top_mark.png"
-    if logo_path.is_file():
+    logo_path = _resolve_logo_path("top_mark.png")
+    if logo_path is not None:
         with contextlib.suppress(Exception):
             pdf.image(str(logo_path), x=pdf.w - 28, y=10, w=15)
 

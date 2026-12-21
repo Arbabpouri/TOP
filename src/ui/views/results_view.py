@@ -325,6 +325,9 @@ class ResultsView:
                             size=12,
                             weight=ft.FontWeight.BOLD if row.is_total else ft.FontWeight.NORMAL,
                             color=cell_color,
+                            max_lines=1,
+                            no_wrap=True,
+                            overflow=ft.TextOverflow.ELLIPSIS,
                         ),
                     )
                 )
@@ -377,6 +380,9 @@ class ResultsView:
                         size=12,
                         weight=ft.FontWeight.BOLD if row.is_total else ft.FontWeight.W_600,
                         color=total_color,
+                        max_lines=1,
+                        no_wrap=True,
+                        overflow=ft.TextOverflow.ELLIPSIS,
                     ),
                 )
             )
@@ -691,7 +697,6 @@ class ResultsView:
 
         # KPI Ribbon (fresh instance prevents Flet GlobalKey/index shift on banner changes)
         kpi_ribbon = KPIRibbon(self._state)
-        kpi_ribbon.update_state()
         controls.append(kpi_ribbon.control)
 
         # Schedule tabs bar (11 financial + economic analysis, wrapped so all remain visible)

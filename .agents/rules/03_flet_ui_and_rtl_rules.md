@@ -1,19 +1,20 @@
 # Rule 03 — Flet UI & RTL
 
-## Design tokens (TOP brand mark palette)
+## Design tokens (TOP brand mark — Sovereign Wealth palette)
 | Token | Light | Dark |
 |---|---|---|
-| App background | `#F2F5F8` | `#07111F` |
-| Surface/cards | `#FFFFFF` | `#0E1B2E` |
-| Primary (Brand Navy / Sky) | `#0F2D59` | `#38BDF8` |
-| Action accent (Brand Emerald-Teal) | `#0A7E73` | `#14B8A6` |
-| Brand Gold | `#D97706` | `#FBBF24` |
-| Brand Emerald | `#059669` | `#34D399` |
-| Grid border | `#D4DDE6` | `#1E324D` |
-| Table header | `#E6EEF2` | `#13253D` |
-| Total row | `#EBF2F4` bold `#0B1F3A` | `#102036` bold `#EBF3F9` |
+| App background | `#F6F5F0` | `#060E1B` |
+| Surface/cards | `#FFFFFF` | `#0C1A2E` |
+| Primary (Sovereign Navy / Sky Blue) | `#0C1C3C` | `#54C4FC` |
+| Action accent (Wealth Emerald) | `#0A7A65` | `#1CB494` |
+| Brand Gold (Apex Gold) | `#D4930A` | `#FCC42C` |
+| Brand Emerald | `#0C8C74` | `#24E49C` |
+| Grid border | `#DDD7C9` | `#1F324D` |
+| Table header | `#0C1C3C` text `#F8F5EC` | `#0F2342` text `#EEF4FA` |
+| Total row | `#F3EFE4` bold `#0C1C3C` | `#142640` bold `#F8F5EC` |
+| Selected tint | `#FDF5E0` (Gold bar) | `#231D0B` (Gold bar) |
 | Negative | `#B91C1C` | `#F87171` |
-| Status dots | empty `#94A3B8`, populated `#0284C7`, valid `#059669`, warning `#D97706`, error `#B91C1C` | |
+| Status dots | empty `#94A3B8`, populated `#0284C7`, valid `#0C8C74`, warning `#D4930A`, error `#B91C1C` | |
 All tokens are defined once in `ui/theme.py`; never hard-code colors elsewhere.
 
 ## Bilingual (EN LTR / فارسی RTL)

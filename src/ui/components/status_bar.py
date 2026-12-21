@@ -79,7 +79,9 @@ class StatusBar:
         tokens = self._state.tokens
 
         self.control.bgcolor = tokens.statusbar_bg
-        self.control.border = ft.Border(top=ft.BorderSide(1, tokens.grid_border))
+        self.control.border = ft.Border(
+            top=ft.BorderSide(1.2, ft.Colors.with_opacity(0.55, tokens.brand_gold))
+        )
 
         # 1) Calculation state
         calc_state = self._state.calc_state

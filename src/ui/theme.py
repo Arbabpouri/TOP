@@ -40,8 +40,8 @@ class StatusDotColors:
 
     empty: str = "#94A3B8"
     populated: str = "#0284C7"
-    valid: str = "#059669"
-    warning: str = "#D97706"
+    valid: str = "#0C8C74"
+    warning: str = "#D4930A"
     error: str = "#B91C1C"
 
     def for_status(self, status: NodeStatus) -> str:
@@ -71,9 +71,12 @@ class ThemeTokens:
     on_primary: str
     action_accent: str
     brand_gold: str
+    brand_gold_soft: str
+    brand_gold_text: str
     brand_emerald: str
     grid_border: str
     table_header: str
+    table_header_text: str
     total_row_bg: str
     total_row_text: str
     negative: str
@@ -93,75 +96,84 @@ class ThemeTokens:
     responsive_breakpoint: int = 1024
 
 
-# Palette sampled directly from assets/logo/top_mark.png (deep navy, emerald-teal, apex gold).
+# Sovereign Wealth palette sampled directly from assets/logo/top_mark.png:
+# Deep Navy (#0C1C3C / #14346C) + Wealth Emerald (#0C8C74) + Imperial Gold (#EC9414 / #FCAC1C).
 LIGHT_TOKENS = ThemeTokens(
     name="light",
-    app_bg="#F2F5F8",
+    app_bg="#F6F5F0",
     surface="#FFFFFF",
-    surface_subtle="#F6F9FB",
-    primary="#0F2D59",
+    surface_subtle="#FBF9F4",
+    primary="#0C1C3C",
     on_primary="#FFFFFF",
-    action_accent="#0A7E73",
-    brand_gold="#D97706",
-    brand_emerald="#059669",
-    grid_border="#D4DDE6",
-    table_header="#E6EEF2",
-    total_row_bg="#EBF2F4",
-    total_row_text="#0B1F3A",
+    action_accent="#0A7A65",
+    brand_gold="#D4930A",
+    brand_gold_soft="#FDF5E0",
+    brand_gold_text="#8A5A00",
+    brand_emerald="#0C8C74",
+    grid_border="#DDD7C9",
+    table_header="#0C1C3C",
+    table_header_text="#F8F5EC",
+    total_row_bg="#F3EFE4",
+    total_row_text="#0C1C3C",
     negative="#B91C1C",
-    text_primary="#0B1F3A",
-    text_secondary="#4B5D73",
-    selected_bg="#E0F2F0",
-    topbar_bg="#0B1F3A",
-    topbar_text="#F8FAFC",
-    statusbar_bg="#E6EEF2",
-    chart_secondary="#6366F1",
+    text_primary="#0C1C3C",
+    text_secondary="#526071",
+    selected_bg="#FDF5E0",
+    topbar_bg="#0B1A33",
+    topbar_text="#F8F5EC",
+    statusbar_bg="#EFECE2",
+    chart_secondary="#5B4BC4",
     chart_palette=(
-        "#0F2D59",
-        "#059669",
+        "#14346C",
+        "#0C8C74",
+        "#EC9414",
         "#0891B2",
-        "#D97706",
         "#B91C1C",
-        "#6366F1",
-        "#0D9488",
+        "#5B4BC4",
+        "#0CB47C",
     ),
-    heatmap_pos_bg=("#DCFCE7", "#A7F3D0", "#6EE7B7"),
+    heatmap_pos_bg=("#DCF5EC", "#A3E4CC", "#67CFA9"),
     heatmap_neg_bg=("#FEE2E2", "#FECACA", "#FCA5A5"),
 )
 
-# Palette sampled directly from assets/logo/top_mark_dark.png (sky blue, emerald-teal, gold).
+# Executive Desk palette sampled directly from assets/logo/top_mark_dark.png:
+# Midnight Navy (#060E1B) + Sky Blue (#54C4FC) + Radiant Emerald (#24E49C / #1CB494)
+# + Sovereign Gold (#FCC42C / #FCAC1C).
 DARK_TOKENS = ThemeTokens(
     name="dark",
-    app_bg="#07111F",
-    surface="#0E1B2E",
-    surface_subtle="#0B1626",
-    primary="#38BDF8",
-    on_primary="#07111F",
-    action_accent="#14B8A6",
-    brand_gold="#FBBF24",
-    brand_emerald="#34D399",
-    grid_border="#1E324D",
-    table_header="#13253D",
-    total_row_bg="#102036",
-    total_row_text="#EBF3F9",
+    app_bg="#060E1B",
+    surface="#0C1A2E",
+    surface_subtle="#091526",
+    primary="#54C4FC",
+    on_primary="#060E1B",
+    action_accent="#1CB494",
+    brand_gold="#FCC42C",
+    brand_gold_soft="#261E08",
+    brand_gold_text="#FCC42C",
+    brand_emerald="#24E49C",
+    grid_border="#1F324D",
+    table_header="#0F2342",
+    table_header_text="#EEF4FA",
+    total_row_bg="#142640",
+    total_row_text="#F8F5EC",
     negative="#F87171",
-    text_primary="#EBF3F9",
-    text_secondary="#8CA3BD",
-    selected_bg="#0D3438",
-    topbar_bg="#050C17",
-    topbar_text="#EBF3F9",
-    statusbar_bg="#0B1626",
+    text_primary="#EEF4FA",
+    text_secondary="#90A4BE",
+    selected_bg="#231D0B",
+    topbar_bg="#050B16",
+    topbar_text="#F8F5EC",
+    statusbar_bg="#091526",
     chart_secondary="#A78BFA",
     chart_palette=(
-        "#38BDF8",
-        "#34D399",
-        "#FBBF24",
-        "#22D3EE",
+        "#54C4FC",
+        "#24E49C",
+        "#FCC42C",
+        "#1CB494",
         "#F87171",
         "#A78BFA",
-        "#2DD4BF",
+        "#38BDF8",
     ),
-    heatmap_pos_bg=("#064E3B", "#047857", "#059669"),
+    heatmap_pos_bg=("#064E3B", "#047857", "#0C8C74"),
     heatmap_neg_bg=("#450A0A", "#7F1D1D", "#991B1B"),
 )
 

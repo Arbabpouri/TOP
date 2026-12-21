@@ -80,9 +80,9 @@ class ModeSwitcher:
             label.value = t(title_key)
             btn.bgcolor = tokens.selected_bg if active else tokens.surface_subtle
             btn.border = ft.Border.all(
-                1.2 if active else 1,
-                tokens.action_accent if active else tokens.grid_border,
+                1.5 if active else 1,
+                tokens.brand_gold if active else tokens.grid_border,
             )
-            fg = tokens.action_accent if active else tokens.text_secondary
+            fg = tokens.brand_emerald if active else tokens.text_secondary
             icon.color = fg
-            label.color = tokens.text_primary if active else tokens.text_secondary
+            label.color = tokens.brand_gold_text if active else tokens.text_secondary

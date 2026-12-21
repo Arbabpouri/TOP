@@ -221,23 +221,21 @@ class ResultsView:
         num_align = ft.Alignment.CENTER_RIGHT
 
         def _row_bg(row: ScheduleRow) -> str:
-            if row.is_total:
+            if row.is_total or row.is_section_header:
                 return tokens.total_row_bg
-            if row.is_section_header:
-                return tokens.table_header
             return tokens.surface
 
         def _cell_border(row: ScheduleRow | None = None, *, is_header: bool = False) -> ft.Border:
             if is_header:
                 return ft.Border(
-                    bottom=ft.BorderSide(2, tokens.primary),
+                    bottom=ft.BorderSide(2.2, tokens.brand_gold),
                     top=ft.BorderSide(0.5, tokens.grid_border),
                     left=ft.BorderSide(0.5, tokens.grid_border),
                     right=ft.BorderSide(0.5, tokens.grid_border),
                 )
             if row is not None and row.is_total:
                 return ft.Border(
-                    top=ft.BorderSide(1.2, tokens.primary),
+                    top=ft.BorderSide(1.5, tokens.brand_gold),
                     bottom=ft.BorderSide(1, tokens.grid_border),
                     left=ft.BorderSide(0.5, tokens.grid_border),
                     right=ft.BorderSide(0.5, tokens.grid_border),
@@ -257,7 +255,7 @@ class ResultsView:
                     t("grid.item_header"),
                     size=12,
                     weight=ft.FontWeight.BOLD,
-                    color=tokens.text_primary,
+                    color=tokens.table_header_text,
                 ),
             )
         ]
@@ -307,7 +305,7 @@ class ResultsView:
                         header_text,
                         size=11,
                         weight=ft.FontWeight.BOLD,
-                        color=tokens.text_primary,
+                        color=tokens.table_header_text,
                         text_align=ft.TextAlign.CENTER,
                     ),
                 )
@@ -363,7 +361,7 @@ class ResultsView:
                     t("results.total_col"),
                     size=11,
                     weight=ft.FontWeight.BOLD,
-                    color=tokens.text_primary,
+                    color=tokens.table_header_text,
                     text_align=ft.TextAlign.CENTER,
                 ),
             )
@@ -628,9 +626,10 @@ class ResultsView:
                                             color=tokens.text_primary,
                                         ),
                                         ft.Container(
-                                            padding=ft.Padding.symmetric(horizontal=8, vertical=3),
+                                            padding=ft.Padding.symmetric(horizontal=9, vertical=3),
                                             border_radius=10,
-                                            bgcolor=tokens.table_header,
+                                            bgcolor=tokens.brand_gold_soft,
+                                            border=ft.Border.all(1, tokens.brand_gold),
                                             content=ft.Text(
                                                 t(
                                                     "results.unit_badge",
@@ -639,7 +638,7 @@ class ResultsView:
                                                 ),
                                                 size=11,
                                                 weight=ft.FontWeight.W_600,
-                                                color=tokens.text_primary,
+                                                color=tokens.brand_gold_text,
                                             ),
                                         ),
                                     ],
@@ -660,8 +659,17 @@ class ResultsView:
                                             icon=ft.Icons.REFRESH,
                                             on_click=_recalc,
                                             style=ft.ButtonStyle(
-                                                bgcolor=tokens.primary,
-                                                color=tokens.on_primary,
+                                                bgcolor=(
+                                                    tokens.brand_gold
+                                                    if self._state.theme_mode == "dark"
+                                                    else tokens.topbar_bg
+                                                ),
+                                                color=(
+                                                    tokens.on_primary
+                                                    if self._state.theme_mode == "dark"
+                                                    else "#FCD34D"
+                                                ),
+                                                side=ft.BorderSide(1.2, tokens.brand_gold),
                                             ),
                                         ),
                                     ],
@@ -722,23 +730,44 @@ class ResultsView:
             if sched_id not in res.schedules:
                 continue
             is_active = sched_id == active_sched_id
+            is_dark = self._state.theme_mode == "dark"
             tab_buttons.append(
                 ft.Container(
                     data=sched_id,
                     ink=True,
                     border_radius=6,
                     padding=ft.Padding.symmetric(horizontal=10, vertical=7),
-                    bgcolor=tokens.action_accent if is_active else tokens.surface,
-                    border=ft.Border.all(
-                        1,
-                        tokens.action_accent if is_active else tokens.grid_border,
+                    bgcolor=(
+                        (tokens.brand_gold_soft if is_dark else tokens.topbar_bg)
+                        if is_active
+                        else tokens.surface
+                    ),
+                    border=(
+                        ft.Border(
+                            bottom=ft.BorderSide(2.5, tokens.brand_gold),
+                            top=ft.BorderSide(
+                                1, tokens.brand_gold if is_dark else tokens.topbar_bg
+                            ),
+                            left=ft.BorderSide(
+                                1, tokens.brand_gold if is_dark else tokens.topbar_bg
+                            ),
+                            right=ft.BorderSide(
+                                1, tokens.brand_gold if is_dark else tokens.topbar_bg
+                            ),
+                        )
+                        if is_active
+                        else ft.Border.all(1, tokens.grid_border)
                     ),
                     on_click=lambda _e, sid=sched_id: self._state.select_schedule(sid),
                     content=ft.Text(
                         t(f"results.sched.{sched_id}"),
                         size=12,
                         weight=ft.FontWeight.W_600 if is_active else ft.FontWeight.NORMAL,
-                        color=tokens.on_primary if is_active else tokens.text_primary,
+                        color=(
+                            (tokens.brand_gold if is_dark else tokens.table_header_text)
+                            if is_active
+                            else tokens.text_primary
+                        ),
                     ),
                 )
             )

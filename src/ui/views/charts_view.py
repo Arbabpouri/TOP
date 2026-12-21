@@ -665,21 +665,26 @@ class ChartsView:
             ft.Container(
                 padding=ft.Padding.symmetric(horizontal=12, vertical=8),
                 bgcolor=tokens.table_header,
-                border=ft.Border.all(0.5, tokens.grid_border),
+                border=ft.Border(
+                    bottom=ft.BorderSide(2, tokens.brand_gold),
+                    top=ft.BorderSide(0.5, tokens.grid_border),
+                    left=ft.BorderSide(0.5, tokens.grid_border),
+                    right=ft.BorderSide(0.5, tokens.grid_border),
+                ),
                 content=ft.Row(
                     controls=[
                         ft.Text(
                             t("charts.switching.col_var"),
                             size=12,
                             weight=ft.FontWeight.BOLD,
-                            color=tokens.text_primary,
+                            color=tokens.table_header_text,
                             expand=2,
                         ),
                         ft.Text(
                             t("charts.switching.col_delta"),
                             size=12,
                             weight=ft.FontWeight.BOLD,
-                            color=tokens.text_primary,
+                            color=tokens.table_header_text,
                             expand=1,
                             text_align=ft.TextAlign.END,
                         ),
@@ -687,7 +692,7 @@ class ChartsView:
                             t("charts.switching.col_status"),
                             size=12,
                             weight=ft.FontWeight.BOLD,
-                            color=tokens.text_primary,
+                            color=tokens.table_header_text,
                             expand=2,
                             text_align=ft.TextAlign.END,
                         ),
@@ -857,12 +862,18 @@ class ChartsView:
             tier = 0 if ratio < 0.34 else (1 if ratio < 0.68 else 2)
             return palette[tier]
 
+        hm_hdr_border = ft.Border(
+            bottom=ft.BorderSide(2, tokens.brand_gold),
+            top=ft.BorderSide(0.5, tokens.grid_border),
+            left=ft.BorderSide(0.5, tokens.grid_border),
+            right=ft.BorderSide(0.5, tokens.grid_border),
+        )
         header_cells: list[ft.Control] = [
             ft.Container(
                 width=144,
                 height=48,
                 bgcolor=tokens.table_header,
-                border=ft.Border.all(0.5, tokens.grid_border),
+                border=hm_hdr_border,
                 padding=ft.Padding.symmetric(horizontal=6, vertical=4),
                 alignment=ft.Alignment.CENTER,
                 content=ft.Column(
@@ -874,7 +885,7 @@ class ChartsView:
                             f"↓ {self._var_label(self._state.heatmap_y_var)}",
                             size=10,
                             weight=ft.FontWeight.BOLD,
-                            color=tokens.text_secondary,
+                            color=ft.Colors.with_opacity(0.82, tokens.table_header_text),
                             max_lines=1,
                             overflow=ft.TextOverflow.ELLIPSIS,
                         ),
@@ -882,7 +893,7 @@ class ChartsView:
                             f"→ {self._var_label(self._state.heatmap_x_var)}",
                             size=10,
                             weight=ft.FontWeight.BOLD,
-                            color=tokens.text_primary,
+                            color=tokens.table_header_text,
                             max_lines=1,
                             overflow=ft.TextOverflow.ELLIPSIS,
                         ),
@@ -894,15 +905,15 @@ class ChartsView:
             header_cells.append(
                 ft.Container(
                     width=116,
-                    height=44,
+                    height=48,
                     bgcolor=tokens.table_header,
-                    border=ft.Border.all(0.5, tokens.grid_border),
+                    border=hm_hdr_border,
                     alignment=ft.Alignment.CENTER,
                     content=ft.Text(
                         _fmt_delta_pct(dx, persian_digits=persian),
                         size=12,
                         weight=ft.FontWeight.BOLD,
-                        color=tokens.text_primary,
+                        color=tokens.table_header_text,
                     ),
                 )
             )
@@ -920,7 +931,7 @@ class ChartsView:
                         _fmt_delta_pct(dy, persian_digits=persian),
                         size=12,
                         weight=ft.FontWeight.BOLD,
-                        color=tokens.text_primary,
+                        color=tokens.table_header_text,
                     ),
                 )
             ]
@@ -1667,7 +1678,12 @@ class ChartsView:
             ft.Container(
                 bgcolor=tokens.table_header,
                 padding=ft.Padding.symmetric(horizontal=10, vertical=8),
-                border=ft.Border.all(0.5, tokens.grid_border),
+                border=ft.Border(
+                    bottom=ft.BorderSide(2, tokens.brand_gold),
+                    top=ft.BorderSide(0.5, tokens.grid_border),
+                    left=ft.BorderSide(0.5, tokens.grid_border),
+                    right=ft.BorderSide(0.5, tokens.grid_border),
+                ),
                 content=ft.Row(
                     spacing=8,
                     controls=[
@@ -1675,7 +1691,7 @@ class ChartsView:
                             h_txt,
                             size=11,
                             weight=ft.FontWeight.BOLD,
-                            color=tokens.text_primary,
+                            color=tokens.table_header_text,
                             width=130 if i == 0 else 96,
                             text_align=ft.TextAlign.START if i == 0 else ft.TextAlign.END,
                         )
@@ -1785,6 +1801,7 @@ class ChartsView:
             ("financial_curves", "charts.tab.financial_curves"),
             ("scenarios", "charts.tab.scenarios"),
         )
+        is_dark = self._state.theme_mode == "dark"
         tab_controls: list[ft.Control] = []
         for tab_id, key in tabs:
             active = self._state.charts_tab == tab_id
@@ -1794,17 +1811,37 @@ class ChartsView:
                     ink=True,
                     border_radius=6,
                     padding=ft.Padding.symmetric(horizontal=12, vertical=8),
-                    bgcolor=tokens.action_accent if active else tokens.surface,
-                    border=ft.Border.all(
-                        1,
-                        tokens.action_accent if active else tokens.grid_border,
+                    bgcolor=(
+                        (tokens.brand_gold_soft if is_dark else tokens.topbar_bg)
+                        if active
+                        else tokens.surface
+                    ),
+                    border=(
+                        ft.Border(
+                            bottom=ft.BorderSide(2.5, tokens.brand_gold),
+                            top=ft.BorderSide(
+                                1, tokens.brand_gold if is_dark else tokens.topbar_bg
+                            ),
+                            left=ft.BorderSide(
+                                1, tokens.brand_gold if is_dark else tokens.topbar_bg
+                            ),
+                            right=ft.BorderSide(
+                                1, tokens.brand_gold if is_dark else tokens.topbar_bg
+                            ),
+                        )
+                        if active
+                        else ft.Border.all(1, tokens.grid_border)
                     ),
                     on_click=lambda _e, tid=tab_id: self._state.set_charts_tab(tid),
                     content=ft.Text(
                         t(key),
                         size=12,
                         weight=ft.FontWeight.W_600 if active else ft.FontWeight.NORMAL,
-                        color=tokens.on_primary if active else tokens.text_primary,
+                        color=(
+                            (tokens.brand_gold if is_dark else tokens.table_header_text)
+                            if active
+                            else tokens.text_primary
+                        ),
                     ),
                 )
             )
@@ -1824,9 +1861,10 @@ class ChartsView:
                     color=tokens.text_primary,
                 ),
                 ft.Container(
-                    padding=ft.Padding.symmetric(horizontal=8, vertical=3),
+                    padding=ft.Padding.symmetric(horizontal=9, vertical=3),
                     border_radius=10,
-                    bgcolor=tokens.table_header,
+                    bgcolor=tokens.brand_gold_soft,
+                    border=ft.Border.all(1, tokens.brand_gold),
                     content=ft.Text(
                         t(
                             "results.unit_badge",
@@ -1835,7 +1873,7 @@ class ChartsView:
                         ),
                         size=11,
                         weight=ft.FontWeight.W_600,
-                        color=tokens.text_primary,
+                        color=tokens.brand_gold_text,
                     ),
                 ),
             ],

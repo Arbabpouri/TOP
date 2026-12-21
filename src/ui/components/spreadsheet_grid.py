@@ -302,6 +302,14 @@ class SpreadsheetGrid:
         col_w = 112
         item_col_w = 220
 
+        item_align = ft.Alignment.CENTER_LEFT if not self._state.rtl else ft.Alignment.CENTER_RIGHT
+        header_border = ft.Border(
+            bottom=ft.BorderSide(2, tokens.brand_gold),
+            top=ft.BorderSide(0.5, tokens.grid_border),
+            left=ft.BorderSide(0.5, tokens.grid_border),
+            right=ft.BorderSide(0.5, tokens.grid_border),
+        )
+
         # Sticky item column (header + rows + total)
         item_cells: list[ft.Control] = [
             ft.Container(
@@ -309,15 +317,13 @@ class SpreadsheetGrid:
                 width=item_col_w,
                 bgcolor=tokens.table_header,
                 padding=ft.Padding.symmetric(horizontal=10),
-                alignment=ft.Alignment.CENTER_LEFT
-                if not self._state.rtl
-                else ft.Alignment.CENTER_RIGHT,
-                border=ft.Border.all(0.5, tokens.grid_border),
+                alignment=item_align,
+                border=header_border,
                 content=ft.Text(
                     t("grid.item_header"),
                     size=12,
                     weight=ft.FontWeight.BOLD,
-                    color=tokens.text_primary,
+                    color=tokens.table_header_text,
                 ),
             )
         ]
@@ -404,12 +410,12 @@ class SpreadsheetGrid:
                     bgcolor=tokens.table_header,
                     padding=ft.Padding.symmetric(horizontal=8),
                     alignment=ft.Alignment.CENTER,
-                    border=ft.Border.all(0.5, tokens.grid_border),
+                    border=header_border,
                     content=ft.Text(
                         header_text,
                         size=12,
                         weight=ft.FontWeight.BOLD,
-                        color=tokens.text_primary,
+                        color=tokens.table_header_text,
                     ),
                 )
             ]
@@ -514,12 +520,12 @@ class SpreadsheetGrid:
                 bgcolor=tokens.table_header,
                 padding=ft.Padding.symmetric(horizontal=8),
                 alignment=ft.Alignment.CENTER,
-                border=ft.Border.all(0.5, tokens.grid_border),
+                border=header_border,
                 content=ft.Text(
                     t("grid.row_total"),
                     size=12,
                     weight=ft.FontWeight.BOLD,
-                    color=tokens.text_primary,
+                    color=tokens.table_header_text,
                 ),
             )
         ]

@@ -15,14 +15,14 @@ class StatusBar:
         self._version = version
 
         self._calc_icon = ft.Icon(ft.Icons.INFO_OUTLINE, size=14)
-        self._calc_text = ft.Text(size=12)
+        self._calc_text = ft.Text(size=12, max_lines=1, no_wrap=True)
         self._balance_icon = ft.Icon(ft.Icons.BALANCE, size=14)
-        self._balance_text = ft.Text(size=12)
+        self._balance_text = ft.Text(size=12, max_lines=1, no_wrap=True)
         self._storage_icon = ft.Icon(ft.Icons.CHECK_CIRCLE_OUTLINE, size=14)
-        self._storage_text = ft.Text(size=12)
-        self._calendar_text = ft.Text(size=12)
-        self._locale_text = ft.Text(size=12)
-        self._version_text = ft.Text(size=12)
+        self._storage_text = ft.Text(size=12, max_lines=1, no_wrap=True)
+        self._calendar_text = ft.Text(size=12, max_lines=1, no_wrap=True)
+        self._locale_text = ft.Text(size=12, max_lines=1, no_wrap=True)
+        self._version_text = ft.Text(size=12, max_lines=1, no_wrap=True)
 
         self.control = ft.Container(
             height=32,
@@ -30,9 +30,12 @@ class StatusBar:
             content=ft.Row(
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                spacing=12,
                 controls=[
                     ft.Row(
                         spacing=14,
+                        expand=True,
+                        scroll=ft.ScrollMode.AUTO,
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         controls=[
                             ft.Row(
@@ -57,6 +60,7 @@ class StatusBar:
                     ),
                     ft.Row(
                         spacing=12,
+                        tight=True,
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         controls=[
                             self._calendar_text,

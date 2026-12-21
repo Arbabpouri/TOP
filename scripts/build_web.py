@@ -24,8 +24,8 @@ ASSETS_DIR = ROOT / "assets"
 STAGED_SRC_ASSETS = ROOT / "src" / "assets"
 DEFAULT_BUILD_DIR = ROOT / "build" / "web"
 
-PWA_THEME_COLOR = "#0B1F3A"
-PWA_BACKGROUND_COLOR = "#F2F5F8"
+PWA_THEME_COLOR = "#0B1A33"
+PWA_BACKGROUND_COLOR = "#F6F5F0"
 PWA_DESCRIPTION = (
     "TOP — Client-side UNIDO COMFAR III project economic feasibility study web "
     "application powered by Python WebAssembly and IndexedDB."
@@ -354,18 +354,18 @@ def _build_loader_snippets(expected_bytes: int, ck_delta: int = 0) -> tuple[str,
       justify-content: center;
       gap: 20px;
       padding: 24px;
-      background: #F2F5F8;
-      color: #0B1F3A;
+      background: #F6F5F0;
+      color: #0C1C3C;
       font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
       text-align: center;
       transition: opacity 0.35s ease, visibility 0.35s ease;
     }
     @media (prefers-color-scheme: dark) {
       #top-loader {
-        background: #07111F;
-        color: #EBF3F9;
+        background: #060E1B;
+        color: #EEF4FA;
       }
-      #top-loader .top-loader-track { background: #0E1B2E; }
+      #top-loader .top-loader-track { background: #0C1A2E; }
     }
     #top-loader.top-loader-hidden {
       opacity: 0;
@@ -387,7 +387,7 @@ def _build_loader_snippets(expected_bytes: int, ck_delta: int = 0) -> tuple[str,
       height: 112px;
       top: 4px;
       border-radius: 999px;
-      border: 2px solid #14B8A6;
+      border: 2px solid #D4930A;
       animation: topRingPulse 1.8s ease-out infinite;
     }
     .top-loader-logo {
@@ -440,7 +440,7 @@ def _build_loader_snippets(expected_bytes: int, ck_delta: int = 0) -> tuple[str,
     .top-loader-fill {
       width: 0%;
       height: 100%;
-      background: linear-gradient(90deg, #0F2D59, #0A7E73, #D97706);
+      background: linear-gradient(90deg, #0C1C3C, #0C8C74, #EC9414);
       border-radius: 999px;
     }
   </style>"""

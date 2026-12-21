@@ -246,8 +246,8 @@ def test_pwa_manifest_and_icons_valid() -> None:
     assert manifest["display"] == "standalone"
     assert manifest["start_url"] == "."
     assert manifest["scope"] == "."
-    assert manifest["theme_color"] == "#1E3A5F"
-    assert manifest["background_color"] == "#F4F6F9"
+    assert manifest["theme_color"] == "#0B1F3A"
+    assert manifest["background_color"] == "#F2F5F8"
 
     purposes = {entry["purpose"] for entry in manifest["icons"]}
     assert {"any", "maskable"}.issubset(purposes)
@@ -310,7 +310,7 @@ def test_web_build_postprocess_generates_offline_sw_and_patches_html(tmp_path: P
     html = (web_dir / "index.html").read_text(encoding="utf-8")
     assert 'canvasKitBaseUrl: "canvaskit/"' in html
     assert 'pyodideUrl: "./pyodide/pyodide.mjs"' in html
-    assert '<meta name="theme-color" content="#1E3A5F">' in html
+    assert '<meta name="theme-color" content="#0B1F3A">' in html
     assert "<title>TOP — توجیه اقتصادی پروژه</title>" in html
     assert 'id="top-loader-style"' in html
     assert 'id="top-loader"' in html

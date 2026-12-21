@@ -38,8 +38,8 @@ jobs:
           import json
           from pathlib import Path
           manifest = json.loads(Path('assets/manifest.json').read_text(encoding='utf-8'))
-          assert manifest['theme_color'] == '#0B1F3A'
-          assert manifest['background_color'] == '#F2F5F8'
+          assert manifest['theme_color'] == '#0B1A33'
+          assert manifest['background_color'] == '#F6F5F0'
           for icon in manifest['icons']:
               assert (Path('assets') / icon['src']).is_file(), icon['src']
           print('PWA manifest and icons verified OK')
